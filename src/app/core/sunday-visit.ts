@@ -63,7 +63,10 @@ export function isFullySustained(
 /**
  * True while a workflow still needs at least one more unit's sustaining
  * vote - drives the Units page's "Needs sustaining" list. `status` being
- * `accepted`/`released` means no unit has sustained it yet; `sustained`
+ * `announcement_approved` means it's cleared to present but no unit has
+ * sustained it yet (`accepted`/`released` - still waiting on that
+ * approval - are deliberately NOT included; see core/announcement.ts);
+ * `sustained`
  * now covers the whole Finalizing window from the first unit's vote
  * onward (see calling-status.ts), so this also has to check
  * `isFullySustained` directly rather than relying on `status` alone -
@@ -71,7 +74,7 @@ export function isFullySustained(
  * only some units have reported.
  */
 export function needsSustaining(workflow: CallingWorkflow): boolean {
-  if (workflow.status === 'accepted' || workflow.status === 'released') return true;
+  if (workflow.status === 'announcement_approved') return true;
   if (workflow.status !== 'sustained') return false;
   return !isFullySustained(workflow);
 }
@@ -198,6 +201,10 @@ export function outstandingByUnit(
   workflows: readonly CallingWorkflow[],
   advancementWorkflows: readonly PriesthoodAdvancementWorkflow[],
   peopleById: ReadonlyMap<string, Person>,
+  /** Narrows what counts - the Units page passes the high council's
+   *  announcement window (core/announcement.ts) so a councilor's counts
+   *  match the lists they'll actually see. Counts everything if omitted. */
+  shown: (w: { status: string; announceOn?: string }) => boolean = () => true,
 ): UnitOutstanding[] {
   return stakeUnits().map((unit) => {
     let sustainings = 0;
@@ -205,6 +212,7 @@ export function outstandingByUnit(
     let setApart = 0;
     let ordinations = 0;
     for (const w of workflows) {
+      if (!shown(w)) continue;
       if (needsSustaining(w) && needsSustainingIn(w, unit.number)) {
         if (w.workflowType === 'release') releases++;
         else sustainings++;
@@ -214,6 +222,7 @@ export function outstandingByUnit(
       }
     }
     for (const w of advancementWorkflows) {
+      if (!shown(w)) continue;
       if (needsOrdination(w) && isPersonPresentInUnit(w, peopleById.get(w.personId) ?? null, unit.number)) {
         ordinations++;
       }

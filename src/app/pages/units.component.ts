@@ -16,6 +16,7 @@ import {
   outstandingByUnit,
 } from '../core/sunday-visit';
 import { stakeUnits } from '../core/units';
+import { formatAnnounceOn, hcSundayPhase, stakeToday } from '../core/announcement';
 import {
   ADVANCEMENT_TYPE_LABELS,
   type AppUser,
@@ -37,6 +38,14 @@ import {
  * no sustaining step for a priesthood advancement. Everything else
  * (proposing callings, HC votes, notes) stays on the workflow detail
  * page; this view exists only to answer "what do I do here today."
+ *
+ * Nothing appears here until the stake presidency has approved it for
+ * announcement. For a high councilor, approved items also follow their
+ * target Sunday (core/announcement.ts's hcSundayPhase): hidden until the
+ * Monday before, then listed read-only so they can prepare, then
+ * recordable from that Sunday on - and they stay listed if presenting is
+ * delayed. The presidency sees every approved item and can record it any
+ * time; the target Sunday is shown to them for reference only.
  */
 @Component({
   selector: 'app-units',
@@ -90,7 +99,7 @@ import {
       @if (selectedUnit()) {
         @if (scriptView()) {
           <div class="card stack">
-            @if (pendingReleases().length > 0) {
+            @if (scriptReleases().length > 0) {
               <div class="stack">
                 <strong>Releases</strong>
                 <p style="margin: 0">
@@ -99,13 +108,18 @@ import {
                   uplifted hand.
                 </p>
                 <ul style="margin: 0; padding-left: 1.25rem">
-                  @for (row of pendingReleases(); track row.workflow.id) {
-                    <li>{{ row.workflow.personName }} — {{ row.workflow.callingName }}</li>
+                  @for (row of scriptReleases(); track row.workflow.id) {
+                    <li>
+                      {{ row.workflow.personName }} — {{ row.workflow.callingName }}
+                      @if (row.sundayNote) {
+                        <span class="text-sm muted">({{ row.sundayNote }})</span>
+                      }
+                    </li>
                   }
                 </ul>
               </div>
             }
-            @if (pendingSustaining().length > 0) {
+            @if (scriptSustaining().length > 0) {
               <div class="stack">
                 <strong>Sustainings</strong>
                 <p style="margin: 0">
@@ -114,14 +128,19 @@ import {
                   if any, may manifest it.
                 </p>
                 <ul style="margin: 0; padding-left: 1.25rem">
-                  @for (row of pendingSustaining(); track row.workflow.id) {
-                    <li>{{ row.workflow.personName }} — {{ row.workflow.callingName }}</li>
+                  @for (row of scriptSustaining(); track row.workflow.id) {
+                    <li>
+                      {{ row.workflow.personName }} — {{ row.workflow.callingName }}
+                      @if (row.sundayNote) {
+                        <span class="text-sm muted">({{ row.sundayNote }})</span>
+                      }
+                    </li>
                   }
                 </ul>
               </div>
             }
-            @if (pendingReleases().length === 0 && pendingSustaining().length === 0) {
-              <p class="text-sm muted" style="margin: 0">Nothing to read for this unit.</p>
+            @if (scriptReleases().length === 0 && scriptSustaining().length === 0) {
+              <p class="text-sm muted" style="margin: 0">Nothing to read for this unit today.</p>
             } @else if (readableCount() > 0) {
               @if (confirmingMarkAllRead()) {
                 <!-- Deliberate two-step: this advances every item above to
@@ -154,6 +173,27 @@ import {
               <span class="text-sm muted">Only the presidency or high council can record this.</span>
             }
           </div>
+          @if (upcoming().length > 0) {
+            <!-- A high councilor's preview week: what they'll present on
+                 the coming Sunday, read-only until then. Kept out of the
+                 script above so "Mark all as read" covers exactly what's
+                 listed there. -->
+            <div class="card stack">
+              <strong>Coming up</strong>
+              <ul style="margin: 0; padding-left: 1.25rem">
+                @for (row of upcoming(); track row.workflow.id) {
+                  <li>
+                    {{ row.workflow.personName }} — {{ row.workflow.callingName }}
+                    <span class="text-sm muted">
+                      ({{ row.workflow.workflowType === 'release' ? 'release' : 'sustaining' }},
+                      {{ row.sundayNote }})
+                    </span>
+                  </li>
+                }
+              </ul>
+              <span class="text-sm muted">You can record these from that Sunday.</span>
+            </div>
+          }
         } @else {
           <div class="card stack">
             <strong>Releases</strong>
@@ -170,8 +210,13 @@ import {
                       Stake-wide &middot; {{ row.sustainedCount }} of {{ stakeUnitsList.length }} units done
                     </p>
                   }
+                  @if (row.sundayNote && !row.preview) {
+                    <p class="text-sm muted" style="margin: 0.15rem 0 0">{{ row.sundayNote }}</p>
+                  }
                 </div>
-                @if (row.canAct) {
+                @if (row.preview) {
+                  <span class="text-sm muted">{{ row.sundayNote }}</span>
+                } @else if (row.canAct) {
                   <button class="btn btn-primary" [disabled]="busy()" (click)="sustainOnly(row.workflow)">
                     Record vote of thanks
                   </button>
@@ -197,8 +242,13 @@ import {
                       Stake-wide &middot; {{ row.sustainedCount }} of {{ stakeUnitsList.length }} units done
                     </p>
                   }
+                  @if (row.sundayNote && !row.preview) {
+                    <p class="text-sm muted" style="margin: 0.15rem 0 0">{{ row.sundayNote }}</p>
+                  }
                 </div>
-                @if (row.canAct) {
+                @if (row.preview) {
+                  <span class="text-sm muted">{{ row.sundayNote }}</span>
+                } @else if (row.canAct) {
                   <div class="row">
                     @if (row.canCombine) {
                       <button class="btn btn-primary" [disabled]="busy()" (click)="sustainAndSetApart(row.workflow)">
@@ -256,8 +306,13 @@ import {
               <div>
                 <a [routerLink]="['/advancements', row.workflow.id]">{{ row.workflow.personName }}</a>
                 <span class="muted"> — {{ advancementTypeLabels[row.workflow.advancementType] }}</span>
+                @if (row.sundayNote && !row.preview) {
+                  <p class="text-sm muted" style="margin: 0.15rem 0 0">{{ row.sundayNote }}</p>
+                }
               </div>
-              @if (isHighCouncil(authService.appUser())) {
+              @if (row.preview) {
+                <span class="text-sm muted">{{ row.sundayNote }}</span>
+              } @else if (isHighCouncil(authService.appUser())) {
                 @if (row.canAct) {
                   <button class="btn btn-primary" [disabled]="busy()" (click)="ordain(row.workflow)">
                     Ordain
@@ -357,9 +412,12 @@ export class UnitsComponent {
    *  unrelated units alongside the detail cards below. */
   protected readonly unitsOutlook = computed(() => {
     const unit = this.selectedUnit();
-    return outstandingByUnit(this.workflows(), this.advancementWorkflows(), this.peopleById()).filter(
-      (row) => !unit || row.unit.number === unit,
-    );
+    return outstandingByUnit(
+      this.workflows(),
+      this.advancementWorkflows(),
+      this.peopleById(),
+      (w) => this.phaseFor(w) !== 'hidden',
+    ).filter((row) => !unit || row.unit.number === unit);
   });
 
   /** Shared eligibility for anything (calling or release) that still
@@ -370,12 +428,38 @@ export class UnitsComponent {
     return this.workflows()
       .filter((w) => needsSustaining(w))
       .filter((w) => needsSustainingIn(w, unit))
-      .map((w) => ({
-        workflow: w,
-        sustainedCount: w.sustainedInUnits?.length ?? 0,
-        canCombine: canCombineSustainAndSetApart(w, this.personFor(w), unit),
-        canAct: canAdvanceStatus(actor, w.status, 'sustained'),
-      }));
+      .filter((w) => this.phaseFor(w) !== 'hidden')
+      .map((w) => {
+        const preview = this.phaseFor(w) === 'preview';
+        return {
+          workflow: w,
+          sustainedCount: w.sustainedInUnits?.length ?? 0,
+          canCombine: canCombineSustainAndSetApart(w, this.personFor(w), unit),
+          canAct: !preview && canAdvanceStatus(actor, w.status, 'sustained'),
+          preview,
+          sundayNote: this.sundayNote(w),
+        };
+      });
+  }
+
+  /** Today in the stake's own time zone - see core/announcement.ts. */
+  private readonly today = stakeToday();
+
+  /**
+   * Where an item sits in the high council's announcement window. The
+   * presidency isn't held to the target Sunday, so for them everything
+   * approved is simply 'ready'.
+   */
+  private phaseFor(w: { status: string; announceOn?: string }) {
+    if (!isHighCouncil(this.authService.appUser())) return 'ready' as const;
+    return hcSundayPhase(w, this.today);
+  }
+
+  /** "Presenting Sun, Dec 6" while an item's Sunday is still ahead -
+   *  empty once it's here (or for an item approved with no date). */
+  private sundayNote(w: { status: string; announceOn?: string }): string {
+    if (w.status !== 'announcement_approved' || !w.announceOn || w.announceOn <= this.today) return '';
+    return `Presenting ${formatAnnounceOn(w.announceOn)}`;
   }
 
   protected readonly pendingSustaining = computed(() => {
@@ -394,8 +478,16 @@ export class UnitsComponent {
    *  to record - drives whether "Mark all as read" appears at all. */
   protected readonly readableCount = computed(
     () =>
-      [...this.pendingReleases(), ...this.pendingSustaining()].filter((row) => row.canAct)
-        .length,
+      [...this.scriptReleases(), ...this.scriptSustaining()].filter((row) => row.canAct).length,
+  );
+
+  /** The reading script: what can be presented today. A high councilor's
+   *  preview-week items are listed separately (upcoming) instead. */
+  protected readonly scriptReleases = computed(() => this.pendingReleases().filter((row) => !row.preview));
+  protected readonly scriptSustaining = computed(() => this.pendingSustaining().filter((row) => !row.preview));
+
+  protected readonly upcoming = computed(() =>
+    [...this.pendingReleases(), ...this.pendingSustaining()].filter((row) => row.preview),
   );
 
   protected readonly pendingSetApart = computed(() => {
@@ -418,10 +510,16 @@ export class UnitsComponent {
     return this.advancementWorkflows()
       .filter((w) => needsOrdination(w))
       .filter((w) => isPersonPresentInUnit(w, this.personFor(w), unit))
-      .map((w) => ({
-        workflow: w,
-        canAct: canAdvanceStatus(actor, w.status, 'ordained'),
-      }));
+      .filter((w) => this.phaseFor(w) !== 'hidden')
+      .map((w) => {
+        const preview = this.phaseFor(w) === 'preview';
+        return {
+          workflow: w,
+          canAct: !preview && canAdvanceStatus(actor, w.status, 'ordained'),
+          preview,
+          sundayNote: this.sundayNote(w),
+        };
+      });
   });
 
   async sustainAndSetApart(w: CallingWorkflow): Promise<void> {
@@ -467,9 +565,7 @@ export class UnitsComponent {
   async markAllRead(): Promise<void> {
     const actor = this.authService.appUser();
     if (!actor) return;
-    const rows = [...this.pendingReleases(), ...this.pendingSustaining()].filter(
-      (row) => row.canAct,
-    );
+    const rows = [...this.scriptReleases(), ...this.scriptSustaining()].filter((row) => row.canAct);
     if (rows.length === 0) return;
     this.busy.set(true);
     try {

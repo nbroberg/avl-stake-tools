@@ -10,6 +10,7 @@ import {
   callingAwaitsResponseFrom,
 } from '../core/hc-vote';
 import { isHighCouncil, isPresidency } from '../core/roles';
+import { advancementAwaitsAnnouncement, callingAwaitsAnnouncement } from '../core/announcement';
 import type { PriesthoodAdvancementWorkflow, RosterSyncStatus } from '../models/types';
 
 @Component({
@@ -86,6 +87,16 @@ import type { PriesthoodAdvancementWorkflow, RosterSyncStatus } from '../models/
           <p class="muted">Nothing is waiting on your approval right now.</p>
         }
       } @else {
+        @if (isPresidency(authService.appUser()) && waitingForAnnouncement() > 0) {
+          <a class="call-to-action" routerLink="/announcements">
+            <div class="cta-count">{{ waitingForAnnouncement() }}</div>
+            <strong>
+              {{ waitingForAnnouncement() === 1 ? 'item is' : 'items are' }} waiting for announcement
+              approval
+            </strong>
+            <div class="muted text-sm">Approve them all at once and pick the Sunday.</div>
+          </a>
+        }
         <p class="muted">Pick a workflow to get started.</p>
       }
 
@@ -137,6 +148,12 @@ export class DashboardComponent {
   private readonly advancementWorkflows = toSignal(this.advancementsService.listWorkflows(), {
     initialValue: [] as PriesthoodAdvancementWorkflow[],
   });
+
+  protected readonly waitingForAnnouncement = computed(
+    () =>
+      this.workflows().filter(callingAwaitsAnnouncement).length +
+      this.advancementWorkflows().filter(advancementAwaitsAnnouncement).length,
+  );
 
   protected readonly awaitingCount = computed(() => {
     const user = this.authService.appUser();

@@ -14,10 +14,15 @@ import type { CallingWorkflow, PriesthoodAdvancementWorkflow } from '../models/t
  *    that's the high council's own stage.
  *  - Anything the high council never votes on (a release, a ward calling
  *    such as EQ secretary, a calling approved outside the stake) stays
- *    hidden until it's ready to be presented in a unit (`accepted` for a
- *    sustaining vote, `released` for a vote of thanks), which is the first
- *    point a high councilor has a job to do on it (presenting it, then
- *    setting apart a calling, on a Sunday visit).
+ *    hidden until the stake presidency has approved it for announcement
+ *    (`announcement_approved` - see core/announcement.ts), which is the
+ *    first point a high councilor has a job to do on it (presenting it,
+ *    then setting apart a calling, on a Sunday visit). `accepted` /
+ *    `released` - waiting on that approval - stay hidden.
+ *
+ * Which Sunday it may be presented on is a separate, client-side
+ * question (core/announcement.ts's hcSundayPhase); `hcVisible` only
+ * decides whether the document may be read at all.
  *
  * The result is stored on each workflow as `hcVisible` and kept in step by
  * every write that changes `status` (create, advanceStatus, rollbackStatus
@@ -32,8 +37,7 @@ import type { CallingWorkflow, PriesthoodAdvancementWorkflow } from '../models/t
 
 /** Statuses at which a workflow with no high council vote becomes visible. */
 const VISIBLE_WITHOUT_HC_VOTE = new Set<string>([
-  'accepted',
-  'released',
+  'announcement_approved',
   'sustained',
   'set_apart',
   'recorded_in_lcr',

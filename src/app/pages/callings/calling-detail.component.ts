@@ -7,6 +7,7 @@ import { CallingsService } from '../../core/callings.service';
 import { formatTimestamp, getNextStatuses, getPreviousStatus } from '../../core/calling-status';
 import {
   canAdvanceStatus,
+  canApproveAnnouncements,
   canDeleteWorkflow,
   canEditNotes,
   canLogSetApart,
@@ -20,6 +21,7 @@ import {
   isPresidency,
 } from '../../core/roles';
 import { callingNeedsHcApproval, namesFor, tally } from '../../core/hc-vote';
+import { formatAnnounceOn, hcSundayPhase, stakeToday } from '../../core/announcement';
 import { stakeUnits, unitLabel, workflowScopeLabel } from '../../core/units';
 import { HC_TOTAL } from '../../core/quorum';
 import { AuthService } from '../../core/auth.service';
@@ -425,9 +427,42 @@ function displayStatusLabel(w: CallingWorkflow): string {
           </div>
         }
 
+        @if (w.status === 'announcement_approved') {
+          <div class="card stack">
+            <strong>Approved for announcement</strong>
+            <p class="text-sm" style="margin: 0">
+              @if (w.announceOn) {
+                May be presented on or after <strong>{{ formatAnnounceOn(w.announceOn) }}</strong>.
+              } @else {
+                May be presented any time.
+              }
+              @if (w.announcementApprovedDate) {
+                <span class="muted">Approved {{ formatTimestamp(w.announcementApprovedDate) }}.</span>
+              }
+            </p>
+          </div>
+        }
+
         @for (s of nextStatuses(); track s) {
-          @if (s !== 'set_apart' && s !== 'recorded_in_lcr' && s !== 'complete' && !(s === 'sustained' && !w.unit)) {
-          @if (canAdvance(w.status, s) && advanceButtonEnabled(w, s)) {
+          @if (s === 'announcement_approved') {
+            <!-- Never a per-item step: the presidency approves everything
+                 waiting at once - see core/announcement.ts. -->
+            <div class="card stack">
+              <strong>Waiting for announcement approval</strong>
+              <p class="text-sm muted" style="margin: 0">
+                The stake presidency approves everything waiting at once, on the Announce page.
+              </p>
+              @if (canApproveAnnouncements(authService.appUser())) {
+                <a class="btn btn-responsive" routerLink="/announcements">Go to Announce</a>
+              }
+            </div>
+          } @else if (s !== 'set_apart' && s !== 'recorded_in_lcr' && s !== 'complete' && !(s === 'sustained' && !w.unit)) {
+          @if (hcMustWaitForSunday(w)) {
+            <p class="text-sm muted">
+              Next step: <strong>{{ labelsFor(w)[s] ?? s }}</strong>. You can record this from
+              {{ formatAnnounceOn(w.announceOn!) }}.
+            </p>
+          } @else if (canAdvance(w.status, s) && advanceButtonEnabled(w, s)) {
             <div class="card stack">
               <strong>Advance status</strong>
               @if (s === 'interview_assigned') {
@@ -680,6 +715,8 @@ export class CallingDetailComponent {
   protected readonly canUndoRecordInLcr = canUndoRecordInLcr;
   protected readonly canUndoUnitSustain = canUndoUnitSustain;
   protected readonly canMarkAllUnitsSustained = canMarkAllUnitsSustained;
+  protected readonly canApproveAnnouncements = canApproveAnnouncements;
+  protected readonly formatAnnounceOn = (iso: string) => formatAnnounceOn(iso);
   protected readonly isHighCouncil = isHighCouncil;
   protected readonly isPresidency = isPresidency;
   protected readonly workflowScopeLabel = workflowScopeLabel;
@@ -839,7 +876,7 @@ export class CallingDetailComponent {
     const w = this.workflow();
     if (!w || w.unit) return false;
     return (
-      (w.status === 'accepted' || w.status === 'released' || w.status === 'sustained') &&
+      (w.status === 'announcement_approved' || w.status === 'sustained') &&
       !this.sustainingComplete()
     );
   });
@@ -942,6 +979,15 @@ export class CallingDetailComponent {
 
   canAdvance(from: string, to: string): boolean {
     return canAdvanceStatus(this.authService.appUser(), from, to);
+  }
+
+  /**
+   * A high councilor can't record an item before its target Sunday (they
+   * see it read-only the week before) - see core/announcement.ts. The
+   * presidency is never held to the date.
+   */
+  hcMustWaitForSunday(w: CallingWorkflow): boolean {
+    return isHighCouncil(this.authService.appUser()) && hcSundayPhase(w, stakeToday()) !== 'ready';
   }
 
   /**

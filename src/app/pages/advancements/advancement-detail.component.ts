@@ -1,14 +1,16 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map, of, switchMap } from 'rxjs';
 import { PriesthoodAdvancementsService } from '../../core/priesthood-advancements.service';
 import { PeopleService } from '../../core/people.service';
 import { formatTimestamp } from '../../core/calling-status';
 import { getNextStatuses, getPreviousStatus } from '../../core/advancement-status';
+import { formatAnnounceOn, hcSundayPhase, stakeToday } from '../../core/announcement';
 import {
   canAdvanceStatus,
+  canApproveAnnouncements,
   canDeleteWorkflow,
   canEditNotes,
   canRollbackStatus,
@@ -36,7 +38,7 @@ import {
 @Component({
   selector: 'app-advancement-detail',
   standalone: true,
-  imports: [FormsModule, StatusBadgeComponent],
+  imports: [FormsModule, RouterLink, StatusBadgeComponent],
   template: `
     @if (workflow(); as w) {
       <div class="stack">
@@ -143,8 +145,40 @@ import {
           </div>
         }
 
+        @if (w.status === 'announcement_approved') {
+          <div class="card stack">
+            <strong>Approved for announcement</strong>
+            <p class="text-sm" style="margin: 0">
+              @if (w.announceOn) {
+                May be presented on or after <strong>{{ formatAnnounceOn(w.announceOn) }}</strong>.
+              } @else {
+                May be presented any time.
+              }
+              @if (w.announcementApprovedDate) {
+                <span class="muted">Approved {{ formatTimestamp(w.announcementApprovedDate) }}.</span>
+              }
+            </p>
+          </div>
+        }
+
         @for (s of nextStatuses(); track s) {
-          @if (canAdvance(w.status, s)) {
+          @if (s === 'announcement_approved') {
+            <!-- Never a per-item step - see core/announcement.ts. -->
+            <div class="card stack">
+              <strong>Waiting for announcement approval</strong>
+              <p class="text-sm muted" style="margin: 0">
+                The stake presidency approves everything waiting at once, on the Announce page.
+              </p>
+              @if (canApproveAnnouncements(authService.appUser())) {
+                <a class="btn btn-responsive" routerLink="/announcements">Go to Announce</a>
+              }
+            </div>
+          } @else if (hcMustWaitForSunday(w)) {
+            <p class="text-sm muted">
+              Next step: <strong>{{ statusLabels[s] ?? s }}</strong>. You can record this from
+              {{ formatAnnounceOn(w.announceOn!) }}.
+            </p>
+          } @else if (canAdvance(w.status, s)) {
             <div class="card stack">
               <strong>Advance status</strong>
               @if (s === 'ordained') {
@@ -407,6 +441,8 @@ export class AdvancementDetailComponent {
   protected readonly canDeleteWorkflow = canDeleteWorkflow;
   protected readonly canRollbackStatus = canRollbackStatus;
   protected readonly isHighCouncil = isHighCouncil;
+  protected readonly canApproveAnnouncements = canApproveAnnouncements;
+  protected readonly formatAnnounceOn = (iso: string) => formatAnnounceOn(iso);
   protected readonly isPresidency = isPresidency;
   protected readonly workflowScopeLabel = workflowScopeLabel;
   // Cast to a string-indexed record: the template indexes it with plain
@@ -536,6 +572,11 @@ export class AdvancementDetailComponent {
 
   canAdvance(from: string, to: string): boolean {
     return canAdvanceStatus(this.authService.appUser(), from, to);
+  }
+
+  /** See CallingDetailComponent.hcMustWaitForSunday. */
+  hcMustWaitForSunday(w: PriesthoodAdvancementWorkflow): boolean {
+    return isHighCouncil(this.authService.appUser()) && hcSundayPhase(w, stakeToday()) !== 'ready';
   }
 
   /**

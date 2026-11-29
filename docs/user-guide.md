@@ -33,8 +33,10 @@ There are two roles in this app:
   reaches the high council's stage: nothing while it's still Proposed; a
   calling the council votes on, and every priesthood advancement, from
   Stake Presidency Approved; and a release or a calling with no council
-  vote (such as a ward calling) only once it's ready to be presented in a
-  unit (sustained, or a vote of thanks for a release). High
+  vote (such as a ward calling) only once the presidency has approved it
+  for announcement. On the Units page, an approved item appears from the
+  Monday before its Sunday (read-only, so you can prepare) and can be
+  recorded from that Sunday on. High
   councilors can only act at specific points: casting a vote (approve or raise a concern) on a proposal once
   it's reached Stake Presidency Approved; recording what happens during a
   Sunday visit to a unit — sustaining, presenting releases for a vote of
@@ -47,8 +49,8 @@ way to change your own role or anyone else's from inside the app.
 
 ## Getting around
 
-The navigation bar has these sections (an extra one, **LCR Recording**,
-only shows for the presidency):
+The navigation bar has these sections (two extra ones, **Announce** and
+**LCR Recording**, only show for the presidency):
 
 - **Dashboard** — your starting point after signing in.
 - **Units** — pick the ward or branch you're visiting this Sunday to see
@@ -57,6 +59,8 @@ only shows for the presidency):
   presidency) everything waiting stake-wide.
 - **Callings & Releases** — every calling and release workflow, from
   proposal through completion.
+- **Announce** — Stake Presidency only. Everything waiting for approval to
+  be announced, with one button that approves it all for a chosen Sunday.
 - **LCR Recording** — Stake Presidency only. Every calling and release at
   least one unit has sustained but LCR hasn't recorded yet.
 - **Priesthood Advancements** — Priest → Elder and Elder → High Priest
@@ -128,7 +132,10 @@ Finalizing begins - see step 7:
 5. **Interview / Calling Extended** — the interview happened and the
    calling was extended.
 6. **Accepted** — the person accepted.
-7. **Finalizing** — entered the moment **one** unit sustains the calling
+7. **Approved for Announcement** — the presidency cleared it to be
+   presented. See [Approving announcements](#approving-announcements)
+   below.
+8. **Finalizing** — entered the moment **one** unit sustains the calling
    (not every unit — see [Sustaining, recording, and setting
    apart](#sustaining-recording-and-setting-apart) below). From here,
    sustaining every remaining unit, recording in LCR, and setting apart
@@ -137,7 +144,7 @@ Finalizing begins - see step 7:
    Apart**, or **Recorded in LCR** (shown as "Awaiting setting apart"
    once that's the only thing left) best reflects what's true so far —
    there's deliberately no combined status value.
-8. **Complete** — reached automatically once the calling is fully
+9. **Complete** — reached automatically once the calling is fully
    sustained, recorded in LCR, and set apart. Nothing to click.
 
 A **release** is shorter — it skips the high council vote, since the
@@ -147,11 +154,33 @@ the person who will extend the release before it can be marked Released;
 the dropdown is limited to the same people who could extend that calling:
 
 **Proposed → Stake Presidency Approved → Release Assigned → Released →
-Finalizing (Sustained / Recorded in LCR) → Complete**
+Approved for Announcement → Finalizing (Sustained / Recorded in LCR) →
+Complete**
 
 Every workflow's detail page has a **History** section at the bottom
 showing every status change, who made it, and when — a full audit trail
 you can always scroll back through.
+
+### Approving announcements
+
+Once a calling is accepted, a release is extended, or a priesthood
+advancement is approved by the high council, it waits for the stake
+presidency to approve it for announcement. Nothing is presented in a unit
+before that.
+
+The presidency does this from the **Announce** page, which lists everything
+waiting, grouped by unit. There's one button, **Approve all**, and a choice
+of Sunday. It defaults to the coming Sunday, or to today if it's Sunday
+before 10 AM Eastern, when most sacrament meetings start. Everything on
+the list is approved together. To hold one item back, roll it back a step
+from its own page first. Right after approving, **Undo** puts the whole
+batch back, as long as nothing in it has been presented yet. After that,
+roll items back one at a time.
+
+The Sunday is for the high council. An approved item appears on their
+Units page from the Monday before, read-only, and can be recorded from that
+Sunday. If it isn't presented that day, it stays on the list until it is.
+The presidency can record a sustaining at any time, whatever the date.
 
 ### High council voting
 
@@ -228,11 +257,13 @@ likely where the person attends).
 
 ## Priesthood Advancements
 
-Simpler than a calling — six steps, no interview or sustaining, since
-there's no calling attached to an ordination:
+Simpler than a calling — no interview or sustaining, since there's no
+calling attached to an ordination. Like a calling, it waits for the
+presidency to [approve it for announcement](#approving-announcements)
+before it shows up on a unit's ordination list:
 
-**Proposed → Stake Presidency Approved → High Council Approved → Ordained →
-Recorded in LCR → Complete**
+**Proposed → Stake Presidency Approved → High Council Approved → Approved
+for Announcement → Ordained → Recorded in LCR → Complete**
 
 The two advancement types are **Priest → Elder** and **Elder → High
 Priest**. High council voting works exactly the same way as for callings
@@ -245,7 +276,9 @@ one-tap "I did it" button.
 
 Go to **Units**, and pick the ward or branch you're visiting. You'll see
 four lists, filtered to just that unit and just what's ready to act on
-today:
+today. Only items the presidency has approved for announcement appear.
+High council members see them from the Monday before their Sunday, marked
+"Presenting Sun, …" and read-only until that Sunday:
 
 - **Needs sustaining** — callings ready to be sustained there.
 - **Releases** — releases ready for a vote of thanks.

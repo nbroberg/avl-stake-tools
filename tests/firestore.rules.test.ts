@@ -337,6 +337,158 @@ describe('callingWorkflows - undoing an early set-apart', () => {
   });
 });
 
+describe('announcement approval', () => {
+  // Nothing is the high council's to present until the stake presidency
+  // has approved it for announcement - see core/announcement.ts. Moving an
+  // item INTO `announcement_approved` is the presidency's alone.
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'callingWorkflows', 'wf-accepted'), {
+        workflowType: 'calling',
+        unit: '900101',
+        status: 'accepted',
+        hcVisible: true,
+      });
+      await setDoc(doc(db, 'callingWorkflows', 'wf-approved'), {
+        workflowType: 'calling',
+        unit: '900101',
+        status: 'announcement_approved',
+        announceOn: '2026-12-06',
+        hcVisible: true,
+      });
+      await setDoc(doc(db, 'callingWorkflows', 'wf-release-approved'), {
+        workflowType: 'release',
+        unit: '900101',
+        status: 'announcement_approved',
+        hcVisible: true,
+      });
+      await setDoc(doc(db, 'priesthoodAdvancements', 'adv-hc-approved'), {
+        status: 'high_council_approved',
+        hcVisible: true,
+      });
+      await setDoc(doc(db, 'priesthoodAdvancements', 'adv-approved'), {
+        status: 'announcement_approved',
+        hcVisible: true,
+      });
+    });
+  });
+
+  const sustainHere = (by: string) => ({
+    status: 'sustained',
+    sustainedInUnits: ['900101'],
+    sustainedDate: new Date(),
+    updatedAt: new Date(),
+    updatedBy: by,
+  });
+
+  it('lets the presidency approve an accepted calling for announcement', async () => {
+    const db = testEnv.authenticatedContext(PRESIDENT_UID).firestore();
+    await assertSucceeds(
+      updateDoc(doc(db, 'callingWorkflows', 'wf-accepted'), {
+        status: 'announcement_approved',
+        announcementApprovedDate: new Date(),
+        announceOn: '2026-12-06',
+        announcementBatchId: 'batch-1',
+        hcVisible: true,
+        updatedAt: new Date(),
+        updatedBy: PRESIDENT_UID,
+      }),
+    );
+  });
+
+  it('does not let a high councilor approve a calling for announcement', async () => {
+    const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, 'callingWorkflows', 'wf-accepted'), {
+        status: 'announcement_approved',
+        updatedAt: new Date(),
+        updatedBy: COUNCILOR_UID,
+      }),
+    );
+  });
+
+  it('does not let a high councilor sustain a calling still waiting on announcement approval', async () => {
+    const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
+    await assertFails(updateDoc(doc(db, 'callingWorkflows', 'wf-accepted'), sustainHere(COUNCILOR_UID)));
+  });
+
+  it('lets a high councilor sustain a calling approved for announcement', async () => {
+    const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
+    await assertSucceeds(updateDoc(doc(db, 'callingWorkflows', 'wf-approved'), sustainHere(COUNCILOR_UID)));
+  });
+
+  it('lets a high councilor record a vote of thanks for a release approved for announcement', async () => {
+    const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
+    await assertSucceeds(
+      updateDoc(doc(db, 'callingWorkflows', 'wf-release-approved'), sustainHere(COUNCILOR_UID)),
+    );
+  });
+
+  it('lets a high councilor sustain and set apart in one visit once approved for announcement', async () => {
+    const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
+    await assertSucceeds(
+      updateDoc(doc(db, 'callingWorkflows', 'wf-approved'), {
+        ...sustainHere(COUNCILOR_UID),
+        status: 'set_apart',
+        setApartDate: new Date(),
+        setApartBy: 'Councilor',
+      }),
+    );
+  });
+
+  it('does not let a high councilor change the target Sunday', async () => {
+    const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, 'callingWorkflows', 'wf-approved'), {
+        ...sustainHere(COUNCILOR_UID),
+        announceOn: '2026-11-29',
+      }),
+    );
+  });
+
+  it('does not let a high councilor ordain before the advancement is approved for announcement', async () => {
+    const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, 'priesthoodAdvancements', 'adv-hc-approved'), {
+        status: 'ordained',
+        ordainedDate: new Date(),
+        ordainedBy: 'Councilor',
+        updatedAt: new Date(),
+        updatedBy: COUNCILOR_UID,
+      }),
+    );
+  });
+
+  it('lets a high councilor ordain once the advancement is approved for announcement', async () => {
+    const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
+    await assertSucceeds(
+      updateDoc(doc(db, 'priesthoodAdvancements', 'adv-approved'), {
+        status: 'ordained',
+        ordainedDate: new Date(),
+        ordainedBy: 'Councilor',
+        updatedAt: new Date(),
+        updatedBy: COUNCILOR_UID,
+      }),
+    );
+  });
+
+  it('lets the presidency undo an approval, clearing the date and batch', async () => {
+    const db = testEnv.authenticatedContext(PRESIDENT_UID).firestore();
+    await assertSucceeds(
+      updateDoc(doc(db, 'callingWorkflows', 'wf-approved'), {
+        status: 'accepted',
+        announcementApprovedDate: deleteField(),
+        announceOn: deleteField(),
+        announcementBatchId: deleteField(),
+        hcVisible: true,
+        updatedAt: new Date(),
+        updatedBy: PRESIDENT_UID,
+      }),
+    );
+  });
+});
+
 describe('diagnostics (intentionally open to any signed-in user)', () => {
   it('lets a signed-in account read/write only its own ping doc', async () => {
     const db = testEnv.authenticatedContext(UNAPPROVED_UID).firestore();

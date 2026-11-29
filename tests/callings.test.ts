@@ -16,6 +16,7 @@ describe('getNextStatuses (calling lifecycle)', () => {
       'interview_assigned',
       'calling_extended',
       'accepted',
+      'announcement_approved',
       'sustained',
       'set_apart',
       'recorded_in_lcr',
@@ -47,6 +48,7 @@ describe('getNextStatuses (calling lifecycle)', () => {
       'interview_assigned',
       'calling_extended',
       'accepted',
+      'announcement_approved',
       'sustained',
       'set_apart',
       'recorded_in_lcr',
@@ -76,6 +78,7 @@ describe('getNextStatuses (calling lifecycle)', () => {
       'presidency_approved',
       'interview_assigned',
       'released',
+      'announcement_approved',
       'sustained',
       'recorded_in_lcr',
       'complete',
@@ -90,6 +93,15 @@ describe('getNextStatuses (calling lifecycle)', () => {
   it('rolls a release back through its assigned step', () => {
     expect(getPreviousStatus('release', 'released')).toBe('interview_assigned');
     expect(getPreviousStatus('release', 'interview_assigned')).toBe('presidency_approved');
+  });
+
+  it('waits for announcement approval between accepted/released and sustained', () => {
+    expect(getNextStatuses('calling', 'accepted')).toEqual(['announcement_approved']);
+    expect(getNextStatuses('calling', 'announcement_approved')).toEqual(['sustained']);
+    expect(getNextStatuses('release', 'released')).toEqual(['announcement_approved']);
+    expect(getNextStatuses('release', 'announcement_approved')).toEqual(['sustained']);
+    expect(getPreviousStatus('calling', 'announcement_approved')).toBe('accepted');
+    expect(getPreviousStatus('release', 'announcement_approved')).toBe('released');
   });
 });
 
@@ -113,6 +125,7 @@ describe('getPreviousStatus (calling lifecycle)', () => {
       'complete',
       'set_apart',
       'sustained',
+      'announcement_approved',
       'accepted',
       'calling_extended',
       'interview_assigned',
@@ -142,7 +155,9 @@ describe('getPreviousStatus (calling lifecycle)', () => {
 
 describe('hasEnteredFinalizing', () => {
   it('is false before any unit has sustained', () => {
-    for (const s of ['proposed', 'accepted', 'released']) expect(hasEnteredFinalizing(s)).toBe(false);
+    for (const s of ['proposed', 'accepted', 'released', 'announcement_approved']) {
+      expect(hasEnteredFinalizing(s)).toBe(false);
+    }
   });
 
   it('is true from sustained through complete, so a completed calling can be undone', () => {
