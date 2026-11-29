@@ -7,6 +7,7 @@ import { PeopleService } from '../core/people.service';
 import { PriesthoodAdvancementsService } from '../core/priesthood-advancements.service';
 import { canAdvanceStatus, canLogSetApart, isHighCouncil } from '../core/roles';
 import {
+  advancementNeedsSustaining,
   canCombineSustainAndSetApart,
   isPersonPresentInUnit,
   needsOrdination,
@@ -18,6 +19,7 @@ import {
 import { stakeUnits } from '../core/units';
 import { formatAnnounceOn, hcSundayPhase, stakeToday } from '../core/announcement';
 import {
+  ADVANCEMENT_OFFICES,
   ADVANCEMENT_TYPE_LABELS,
   type AppUser,
   type CallingWorkflow,
@@ -27,15 +29,16 @@ import {
 
 /**
  * A councilor or presidency member picks the unit they're attending this
- * Sunday and sees exactly four things for it: new callings that still
+ * Sunday and sees exactly five things for it: new callings that still
  * need sustaining, releases that still need their vote of thanks, who's
- * ready to be set apart, and priesthood advancements ready for
- * ordination. Sustaining and setting apart get offered as one action for
+ * ready to be set apart, priesthood advancements to sustain, and
+ * advancements ready for ordination. Sustaining and setting apart get offered as one action for
  * a calling whenever this visit is both the last unit a stake-wide
  * calling needs and the room the person is actually in - see
  * core/sunday-visit.ts for that rule. Releases never combine with
- * setting apart, and ordinations never combine with anything - there's
- * no sustaining step for a priesthood advancement. Everything else
+ * setting apart. A priesthood advancement is sustained in the brother's
+ * own unit first (one vote, no per-unit checklist), and only then listed
+ * for ordination; the two never combine. Everything else
  * (proposing callings, HC votes, notes) stays on the workflow detail
  * page; this view exists only to answer "what do I do here today."
  *
@@ -139,7 +142,27 @@ import {
                 </ul>
               </div>
             }
-            @if (scriptReleases().length === 0 && scriptSustaining().length === 0) {
+            @if (scriptAdvancements().length > 0) {
+              <div class="stack">
+                <strong>Priesthood advancements</strong>
+                <p style="margin: 0">
+                  The following brethren have been found worthy to be ordained to the office shown.
+                  Those who can sustain them may manifest it by the uplifted hand. Those opposed, if
+                  any, may manifest it.
+                </p>
+                <ul style="margin: 0; padding-left: 1.25rem">
+                  @for (row of scriptAdvancements(); track row.workflow.id) {
+                    <li>
+                      {{ row.workflow.personName }} — {{ ordinationPhrase(row.workflow) }}
+                      @if (row.sundayNote) {
+                        <span class="text-sm muted">({{ row.sundayNote }})</span>
+                      }
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+            @if (scriptReleases().length === 0 && scriptSustaining().length === 0 && scriptAdvancements().length === 0) {
               <p class="text-sm muted" style="margin: 0">Nothing to read for this unit today.</p>
             } @else if (readableCount() > 0) {
               @if (confirmingMarkAllRead()) {
@@ -181,13 +204,10 @@ import {
             <div class="card stack">
               <strong>Coming up</strong>
               <ul style="margin: 0; padding-left: 1.25rem">
-                @for (row of upcoming(); track row.workflow.id) {
+                @for (row of upcoming(); track row.id) {
                   <li>
-                    {{ row.workflow.personName }} — {{ row.workflow.callingName }}
-                    <span class="text-sm muted">
-                      ({{ row.workflow.workflowType === 'release' ? 'release' : 'sustaining' }},
-                      {{ row.sundayNote }})
-                    </span>
+                    {{ row.label }}
+                    <span class="text-sm muted">({{ row.kind }}, {{ row.sundayNote }})</span>
                   </li>
                 }
               </ul>
@@ -263,6 +283,35 @@ import {
                       </button>
                     }
                   </div>
+                } @else {
+                  <span class="text-sm muted">Only the presidency or high council can record this.</span>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        @if (!scriptView()) {
+          <div class="card stack">
+            <strong>Priesthood advancements to sustain</strong>
+            @if (pendingAdvancementSustaining().length === 0) {
+              <p class="text-sm muted" style="margin: 0">Nothing outstanding here.</p>
+            }
+            @for (row of pendingAdvancementSustaining(); track row.workflow.id) {
+              <div class="row-between sunday-row">
+                <div>
+                  <a [routerLink]="['/advancements', row.workflow.id]">{{ row.workflow.personName }}</a>
+                  <span class="muted"> — {{ ordinationPhrase(row.workflow) }}</span>
+                  @if (row.sundayNote && !row.preview) {
+                    <p class="text-sm muted" style="margin: 0.15rem 0 0">{{ row.sundayNote }}</p>
+                  }
+                </div>
+                @if (row.preview) {
+                  <span class="text-sm muted">{{ row.sundayNote }}</span>
+                } @else if (row.canAct) {
+                  <button class="btn btn-primary" [disabled]="busy()" (click)="sustainAdvancement(row.workflow)">
+                    Mark sustained here
+                  </button>
                 } @else {
                   <span class="text-sm muted">Only the presidency or high council can record this.</span>
                 }
@@ -478,7 +527,9 @@ export class UnitsComponent {
    *  to record - drives whether "Mark all as read" appears at all. */
   protected readonly readableCount = computed(
     () =>
-      [...this.scriptReleases(), ...this.scriptSustaining()].filter((row) => row.canAct).length,
+      [...this.scriptReleases(), ...this.scriptSustaining(), ...this.scriptAdvancements()].filter(
+        (row) => row.canAct,
+      ).length,
   );
 
   /** The reading script: what can be presented today. A high councilor's
@@ -486,9 +537,55 @@ export class UnitsComponent {
   protected readonly scriptReleases = computed(() => this.pendingReleases().filter((row) => !row.preview));
   protected readonly scriptSustaining = computed(() => this.pendingSustaining().filter((row) => !row.preview));
 
-  protected readonly upcoming = computed(() =>
-    [...this.pendingReleases(), ...this.pendingSustaining()].filter((row) => row.preview),
+  protected readonly scriptAdvancements = computed(() =>
+    this.pendingAdvancementSustaining().filter((row) => !row.preview),
   );
+
+  protected readonly upcoming = computed(() => [
+    ...[...this.pendingReleases(), ...this.pendingSustaining()]
+      .filter((row) => row.preview)
+      .map((row) => ({
+        id: row.workflow.id,
+        label: `${row.workflow.personName} — ${row.workflow.callingName}`,
+        kind: row.workflow.workflowType === 'release' ? 'release' : 'sustaining',
+        sundayNote: row.sundayNote,
+      })),
+    ...this.pendingAdvancementSustaining()
+      .filter((row) => row.preview)
+      .map((row) => ({
+        id: row.workflow.id,
+        label: `${row.workflow.personName} — ${this.ordinationPhrase(row.workflow)}`,
+        kind: 'priesthood advancement',
+        sundayNote: row.sundayNote,
+      })),
+  ]);
+
+  /** "to be ordained an elder" / "to be ordained a high priest". */
+  protected ordinationPhrase(w: PriesthoodAdvancementWorkflow): string {
+    const office = ADVANCEMENT_OFFICES[w.advancementType].to.toLowerCase();
+    return `to be ordained ${/^[aeiou]/.test(office) ? 'an' : 'a'} ${office}`;
+  }
+
+  /** Approved advancements still to be sustained, for a brother whose
+   *  unit this is. Same announcement window as callings. */
+  protected readonly pendingAdvancementSustaining = computed(() => {
+    const unit = this.selectedUnit();
+    if (!unit) return [];
+    const actor = this.authService.appUser();
+    return this.advancementWorkflows()
+      .filter((w) => advancementNeedsSustaining(w))
+      .filter((w) => isPersonPresentInUnit(w, this.personFor(w), unit))
+      .filter((w) => this.phaseFor(w) !== 'hidden')
+      .map((w) => {
+        const preview = this.phaseFor(w) === 'preview';
+        return {
+          workflow: w,
+          canAct: !preview && canAdvanceStatus(actor, w.status, 'sustained'),
+          preview,
+          sundayNote: this.sundayNote(w),
+        };
+      });
+  });
 
   protected readonly pendingSetApart = computed(() => {
     const unit = this.selectedUnit();
@@ -566,11 +663,15 @@ export class UnitsComponent {
     const actor = this.authService.appUser();
     if (!actor) return;
     const rows = [...this.scriptReleases(), ...this.scriptSustaining()].filter((row) => row.canAct);
-    if (rows.length === 0) return;
+    const advancements = this.scriptAdvancements().filter((row) => row.canAct);
+    if (rows.length === 0 && advancements.length === 0) return;
     this.busy.set(true);
     try {
       for (const row of rows) {
         await this.advanceToSustained(row.workflow, actor);
+      }
+      for (const row of advancements) {
+        await this.advancementsService.advanceStatus(row.workflow, 'sustained', actor);
       }
     } finally {
       this.busy.set(false);
@@ -584,6 +685,17 @@ export class UnitsComponent {
     this.busy.set(true);
     try {
       await this.callingsService.logSetApart(w, actor, actor.displayName);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  async sustainAdvancement(w: PriesthoodAdvancementWorkflow): Promise<void> {
+    const actor = this.authService.appUser();
+    if (!actor) return;
+    this.busy.set(true);
+    try {
+      await this.advancementsService.advanceStatus(w, 'sustained', actor);
     } finally {
       this.busy.set(false);
     }

@@ -192,7 +192,7 @@ import { RouterLink } from '@angular/router';
         <p style="margin: 0">
           The presidency does this from the <strong>Announce</strong> page, which lists everything
           waiting, grouped by unit. There's one button, <strong>Approve all</strong>, and a choice
-          of Sunday. It defaults to the coming Sunday, or to today if it's Sunday before 10 AM
+          of Sunday. It defaults to the coming Sunday, or to today if it's Sunday before noon
           (Eastern). Everything on the list is approved together. To hold one item back, roll it
           back a step from its own page first. Right after approving, an <strong>Undo</strong>
           puts the whole batch back, as long as nothing in it has been presented yet. After that,
@@ -248,13 +248,14 @@ import { RouterLink } from '@angular/router';
       <div class="card stack">
         <h2 style="margin: 0">Priesthood Advancements</h2>
         <p style="margin: 0">
-          Simpler than a calling — no interview or sustaining, since there's no calling attached
-          to an ordination. Like a calling, it waits for the presidency to approve it for
-          announcement before it appears on a unit's ordination list:
+          Simpler than a calling — no interview or setting apart. Like a calling, it waits for
+          the presidency to approve it for announcement. The brother is then sustained in his own
+          unit (once, not in every unit), and only after that does he appear on the unit's
+          ordination list:
         </p>
         <p class="muted" style="margin: 0">
           Proposed → Stake Presidency Approved → High Council Approved → Approved for
-          Announcement → Ordained → Recorded in LCR → Complete
+          Announcement → Sustained → Ordained → Recorded in LCR → Complete
         </p>
         <p class="text-sm muted" style="margin: 0">
           The two types are Priest → Elder and Elder → High Priest. High council voting works the

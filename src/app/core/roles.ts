@@ -52,8 +52,8 @@ export function canRollbackStatus(user: AppUser | null): boolean {
  *   already partway through Finalizing - status doesn't change until
  *   every unit has weighed in, see core/sunday-visit.ts's
  *   isFullySustained), sustained -> set_apart (set apart on a later
- *   visit), and announcement_approved -> ordained (a priesthood
- *   advancement, performed the same way). Nobody advances INTO
+ *   visit), and for a priesthood advancement announcement_approved ->
+ *   sustained followed by sustained -> ordained, performed the same way. Nobody advances INTO
  *   `announcement_approved` this way - that's only ever the presidency's
  *   "Approve all" (see core/announcement.ts), never a per-item step. See core/sunday-visit.ts for
  *   the presence rule that decides which of those a given workflow is
@@ -72,10 +72,12 @@ export function canAdvanceStatus(
   if (isPresidency(user)) return true;
   if (isHighCouncil(user)) {
     if (from === 'presidency_approved' && to === 'high_council_approved') return true;
-    if (from === 'announcement_approved' && (to === 'sustained' || to === 'set_apart' || to === 'ordained')) {
+    if (from === 'announcement_approved' && (to === 'sustained' || to === 'set_apart')) return true;
+    // `sustained -> ordained` is a priesthood advancement; the others are
+    // callings (another unit's vote, or setting apart on a later visit).
+    if (from === 'sustained' && (to === 'sustained' || to === 'set_apart' || to === 'ordained')) {
       return true;
     }
-    if (from === 'sustained' && (to === 'sustained' || to === 'set_apart')) return true;
   }
   return false;
 }

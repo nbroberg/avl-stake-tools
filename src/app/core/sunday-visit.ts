@@ -129,7 +129,17 @@ export function isRecordedNotComplete(workflow: CallingWorkflow): boolean {
   return workflow.status === 'recorded_in_lcr' || !!workflow.recordedDate;
 }
 
-/** True for a priesthood advancement currently one step away from ordination. */
+/**
+ * True for a priesthood advancement approved for announcement and not yet
+ * sustained - the Units page's advancement sustainings. One vote, in the
+ * brother's own unit (see isPersonPresentInUnit).
+ */
+export function advancementNeedsSustaining(workflow: Pick<PriesthoodAdvancementWorkflow, 'status'>): boolean {
+  return workflow.status === 'announcement_approved';
+}
+
+/** True for a priesthood advancement currently one step away from ordination
+ *  - that is, already sustained. */
 export function needsOrdination(workflow: PriesthoodAdvancementWorkflow): boolean {
   return getNextAdvancementStatuses(workflow.status).includes('ordained');
 }
@@ -223,6 +233,8 @@ export function outstandingByUnit(
     }
     for (const w of advancementWorkflows) {
       if (!shown(w)) continue;
+      const present = isPersonPresentInUnit(w, peopleById.get(w.personId) ?? null, unit.number);
+      if (advancementNeedsSustaining(w) && present) sustainings++;
       if (needsOrdination(w) && isPersonPresentInUnit(w, peopleById.get(w.personId) ?? null, unit.number)) {
         ordinations++;
       }

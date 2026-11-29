@@ -31,6 +31,7 @@ export const DATE_FIELD_BY_ADVANCEMENT_STATUS: Record<
   presidency_approved: 'presidencyApprovedDate',
   high_council_approved: 'highCouncilApprovedDate',
   announcement_approved: 'announcementApprovedDate',
+  sustained: 'sustainedDate',
   ordained: 'ordainedDate',
   recorded_in_lcr: 'recordedDate',
   complete: 'completedDate',

@@ -12,7 +12,7 @@ import {
 } from '../src/app/core/announcement';
 import { getNextStatuses as getNextAdvancementStatuses } from '../src/app/core/advancement-status';
 import { canAdvanceStatus, canApproveAnnouncements } from '../src/app/core/roles';
-import { needsOrdination } from '../src/app/core/sunday-visit';
+import { advancementNeedsSustaining, needsOrdination } from '../src/app/core/sunday-visit';
 import type { AppUser, PriesthoodAdvancementWorkflow } from '../src/app/models/types';
 
 // 2026-11-29 is a Sunday. Eastern Time is UTC-5 in winter, UTC-4 in summer.
@@ -29,18 +29,18 @@ describe('stakeClock (Eastern Time, whatever the device says)', () => {
 });
 
 describe('defaultAnnounceOn', () => {
-  it('is today on a Sunday morning before 10 AM', () => {
-    expect(defaultAnnounceOn(at('2026-11-29T14:59:00Z'))).toBe('2026-11-29'); // 9:59 AM EST
+  it('is today on a Sunday before noon', () => {
+    expect(defaultAnnounceOn(at('2026-11-29T16:59:00Z'))).toBe('2026-11-29'); // 11:59 AM EST
   });
 
-  it('is next Sunday from 10 AM on a Sunday', () => {
-    expect(defaultAnnounceOn(at('2026-11-29T15:00:00Z'))).toBe('2026-12-06'); // 10:00 AM EST
+  it('is next Sunday from noon on a Sunday', () => {
+    expect(defaultAnnounceOn(at('2026-11-29T17:00:00Z'))).toBe('2026-12-06'); // 12:00 PM EST
   });
 
   it('respects daylight saving time', () => {
     // 2026-06-07 is a Sunday; EDT is UTC-4.
-    expect(defaultAnnounceOn(at('2026-06-07T13:59:00Z'))).toBe('2026-06-07'); // 9:59 AM EDT
-    expect(defaultAnnounceOn(at('2026-06-07T14:00:00Z'))).toBe('2026-06-14'); // 10:00 AM EDT
+    expect(defaultAnnounceOn(at('2026-06-07T15:59:00Z'))).toBe('2026-06-07'); // 11:59 AM EDT
+    expect(defaultAnnounceOn(at('2026-06-07T16:00:00Z'))).toBe('2026-06-14'); // 12:00 PM EDT
   });
 
   it('is the coming Sunday any other day of the week', () => {
@@ -164,20 +164,25 @@ describe('roles around announcement approval', () => {
     expect(canAdvanceStatus(hc, 'announcement_approved', 'sustained')).toBe(true);
     expect(canAdvanceStatus(hc, 'announcement_approved', 'set_apart')).toBe(true);
     expect(canAdvanceStatus(hc, 'high_council_approved', 'ordained')).toBe(false);
-    expect(canAdvanceStatus(hc, 'announcement_approved', 'ordained')).toBe(true);
+    expect(canAdvanceStatus(hc, 'announcement_approved', 'ordained')).toBe(false);
+    expect(canAdvanceStatus(hc, 'sustained', 'ordained')).toBe(true);
   });
 });
 
 describe('priesthood advancements and announcement', () => {
-  it('waits for announcement approval between high council approval and ordination', () => {
+  it('is approved for announcement, then sustained, before ordination', () => {
     expect(getNextAdvancementStatuses('high_council_approved')).toEqual(['announcement_approved']);
-    expect(getNextAdvancementStatuses('announcement_approved')).toEqual(['ordained']);
+    expect(getNextAdvancementStatuses('announcement_approved')).toEqual(['sustained']);
+    expect(getNextAdvancementStatuses('sustained')).toEqual(['ordained']);
   });
 
-  it('lists an advancement for ordination only once approved for announcement', () => {
+  it('lists an advancement for sustaining once approved, and for ordination once sustained', () => {
     const adv = (status: PriesthoodAdvancementWorkflow['status']) =>
       ({ status }) as PriesthoodAdvancementWorkflow;
-    expect(needsOrdination(adv('high_council_approved'))).toBe(false);
-    expect(needsOrdination(adv('announcement_approved'))).toBe(true);
+    expect(advancementNeedsSustaining(adv('high_council_approved'))).toBe(false);
+    expect(advancementNeedsSustaining(adv('announcement_approved'))).toBe(true);
+    expect(advancementNeedsSustaining(adv('sustained'))).toBe(false);
+    expect(needsOrdination(adv('announcement_approved'))).toBe(false);
+    expect(needsOrdination(adv('sustained'))).toBe(true);
   });
 });

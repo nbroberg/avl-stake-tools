@@ -27,11 +27,11 @@ import type { CallingWorkflow, PriesthoodAdvancementWorkflow } from '../models/t
 export const STAKE_TIME_ZONE = 'America/New_York';
 
 /**
- * Before this hour on a Sunday, "the coming Sunday" is still today: most
- * sacrament meetings start at 10 AM, so an approval made earlier that
- * morning can still be presented the same day.
+ * Before this hour on a Sunday, "the coming Sunday" is still today, so an
+ * approval made that morning can still be presented the same day. From
+ * noon on, the default moves to next Sunday.
  */
-export const SUNDAY_CUTOFF_HOUR = 10;
+export const SUNDAY_CUTOFF_HOUR = 12;
 
 /** How many days before the target Sunday a high councilor starts seeing an
  *  item: 6 = from the Monday before. */

@@ -371,6 +371,10 @@ describe('announcement approval', () => {
         status: 'announcement_approved',
         hcVisible: true,
       });
+      await setDoc(doc(db, 'priesthoodAdvancements', 'adv-sustained'), {
+        status: 'sustained',
+        hcVisible: true,
+      });
     });
   });
 
@@ -460,10 +464,60 @@ describe('announcement approval', () => {
     );
   });
 
-  it('lets a high councilor ordain once the advancement is approved for announcement', async () => {
+  it('does not let a high councilor ordain before the advancement is sustained', async () => {
+    const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, 'priesthoodAdvancements', 'adv-approved'), {
+        status: 'ordained',
+        ordainedDate: new Date(),
+        ordainedBy: 'Councilor',
+        updatedAt: new Date(),
+        updatedBy: COUNCILOR_UID,
+      }),
+    );
+  });
+
+  it('does not let a high councilor sustain an advancement before it is approved for announcement', async () => {
+    const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, 'priesthoodAdvancements', 'adv-hc-approved'), {
+        status: 'sustained',
+        sustainedDate: new Date(),
+        updatedAt: new Date(),
+        updatedBy: COUNCILOR_UID,
+      }),
+    );
+  });
+
+  it('lets a high councilor sustain an advancement approved for announcement', async () => {
     const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
     await assertSucceeds(
       updateDoc(doc(db, 'priesthoodAdvancements', 'adv-approved'), {
+        status: 'sustained',
+        sustainedDate: new Date(),
+        updatedAt: new Date(),
+        updatedBy: COUNCILOR_UID,
+      }),
+    );
+  });
+
+  it('does not let a high councilor slip other fields into an advancement sustaining', async () => {
+    const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, 'priesthoodAdvancements', 'adv-approved'), {
+        status: 'sustained',
+        sustainedDate: new Date(),
+        ordainedBy: 'Councilor',
+        updatedAt: new Date(),
+        updatedBy: COUNCILOR_UID,
+      }),
+    );
+  });
+
+  it('lets a high councilor ordain once the advancement is sustained', async () => {
+    const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
+    await assertSucceeds(
+      updateDoc(doc(db, 'priesthoodAdvancements', 'adv-sustained'), {
         status: 'ordained',
         ordainedDate: new Date(),
         ordainedBy: 'Councilor',

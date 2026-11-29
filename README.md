@@ -146,18 +146,23 @@ runs as a single Firestore transaction across both workflow collections,
 re-checking every item's status, so the whole list is approved or none of
 it is. Each item gets `announcementApprovedDate`, `announceOn` (the target
 Sunday as a plain `YYYY-MM-DD` date in Eastern Time - defaulting to the
-coming Sunday, or today on a Sunday before 10 AM) and a shared
+coming Sunday, or today on a Sunday before noon) and a shared
 `announcementBatchId`. The latest batch can be undone as a whole while
 nothing in it has moved on.
+
+A priesthood advancement then gets its own sustaining step before
+ordination: `announcement_approved → sustained → ordained`. It's one vote
+in the brother's own unit (no `sustainedInUnits` checklist), recorded from
+the Units page like a calling's.
 
 `announceOn` only shapes the high council's Sunday list
 (`core/announcement.ts`'s `hcSundayPhase`): an item is hidden from them
 until the Monday before, listed read-only that week, and recordable from
 the Sunday on - and stays listed if presenting is delayed. The presidency
 can record a sustaining any time. `firestore.rules` lets a high councilor
-sustain, set apart or ordain only from `announcement_approved` (or, for a
-stake-wide calling partway through, `sustained`); the date itself is not
-enforced server-side.
+sustain or set apart only from `announcement_approved` (or, for a
+stake-wide calling partway through, `sustained`), and ordain only once an
+advancement is `sustained`; the date itself is not enforced server-side.
 
 Workflows already at `accepted` / `released` / `high_council_approved` when
 this stage shipped were moved past it by

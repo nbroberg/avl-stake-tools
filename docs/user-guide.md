@@ -171,7 +171,7 @@ before that.
 The presidency does this from the **Announce** page, which lists everything
 waiting, grouped by unit. There's one button, **Approve all**, and a choice
 of Sunday. It defaults to the coming Sunday, or to today if it's Sunday
-before 10 AM Eastern, when most sacrament meetings start. Everything on
+before noon Eastern. Everything on
 the list is approved together. To hold one item back, roll it back a step
 from its own page first. Right after approving, **Undo** puts the whole
 batch back, as long as nothing in it has been presented yet. After that,
@@ -257,13 +257,14 @@ likely where the person attends).
 
 ## Priesthood Advancements
 
-Simpler than a calling — no interview or sustaining, since there's no
-calling attached to an ordination. Like a calling, it waits for the
-presidency to [approve it for announcement](#approving-announcements)
-before it shows up on a unit's ordination list:
+Simpler than a calling — no interview or setting apart. Like a calling, it
+waits for the presidency to [approve it for
+announcement](#approving-announcements). The brother is then sustained in
+his own unit (once, not in every unit), and only after that does he show
+up on the unit's ordination list:
 
 **Proposed → Stake Presidency Approved → High Council Approved → Approved
-for Announcement → Ordained → Recorded in LCR → Complete**
+for Announcement → Sustained → Ordained → Recorded in LCR → Complete**
 
 The two advancement types are **Priest → Elder** and **Elder → High
 Priest**. High council voting works exactly the same way as for callings
@@ -275,19 +276,23 @@ one-tap "I did it" button.
 ## Units — what to do this Sunday
 
 Go to **Units**, and pick the ward or branch you're visiting. You'll see
-four lists, filtered to just that unit and just what's ready to act on
+five lists, filtered to just that unit and just what's ready to act on
 today. Only items the presidency has approved for announcement appear.
 High council members see them from the Monday before their Sunday, marked
 "Presenting Sun, …" and read-only until that Sunday:
 
 - **Needs sustaining** — callings ready to be sustained there.
+- **Priesthood advancements to sustain** — brethren to be presented for
+  ordination as an elder or high priest. The reading script includes them
+  too.
 - **Releases** — releases ready for a vote of thanks.
 - **Needs setting apart** — people ready to be set apart. A stake calling
   that's fully sustained and recorded but still needs setting apart shows
   **Awaiting setting apart** here too, even though the calling itself
   belongs to the stake, not the unit — it's a reminder, since that's most
   likely where the person attends.
-- **Ordinations pending** — priesthood advancements ready for ordination.
+- **Ordinations pending** — priesthood advancements already sustained and
+  ready for ordination.
 
 This page exists purely to answer "what do I do here today" — proposing
 new callings, casting HC votes, and adding notes all still happen from the

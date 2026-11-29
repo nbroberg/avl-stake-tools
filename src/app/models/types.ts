@@ -353,7 +353,8 @@ export interface CallingStatusHistoryEntry {
  * only the stake presidency proposes/approves and the high council votes,
  * the same pairing that already reviews stake-level callings. There is no
  * bishop-side interview/extend/accept/set-apart phase, so this is a
- * shorter ladder than CallingWorkflow's.
+ * shorter ladder than CallingWorkflow's. Like a calling, it's approved
+ * for announcement, then sustained, before the ordination.
  */
 export type PriesthoodAdvancementType = 'priest_to_elder' | 'elder_to_high_priest';
 
@@ -375,6 +376,7 @@ export type AdvancementStatus =
   | 'presidency_approved'
   | 'high_council_approved'
   | 'announcement_approved'
+  | 'sustained'
   | 'ordained'
   | 'recorded_in_lcr'
   | 'complete';
@@ -384,6 +386,7 @@ export const ADVANCEMENT_STATUS_ORDER: AdvancementStatus[] = [
   'presidency_approved',
   'high_council_approved',
   'announcement_approved',
+  'sustained',
   'ordained',
   'recorded_in_lcr',
   'complete',
@@ -394,6 +397,7 @@ export const ADVANCEMENT_STATUS_LABELS: Record<AdvancementStatus, string> = {
   presidency_approved: 'Stake Presidency Approved',
   high_council_approved: 'High Council Approved',
   announcement_approved: 'Approved for Announcement',
+  sustained: 'Sustained',
   ordained: 'Ordained',
   recorded_in_lcr: 'Recorded in LCR',
   complete: 'Complete',
@@ -415,6 +419,10 @@ export interface PriesthoodAdvancementWorkflow {
   announcementApprovedDate?: Timestamp;
   announceOn?: string;
   announcementBatchId?: string;
+  /** When the brother was presented and sustained, before ordination -
+   *  one vote, in his own unit (no per-unit checklist like a stake-level
+   *  calling has). */
+  sustainedDate?: Timestamp;
   ordainedDate?: Timestamp;
   recordedDate?: Timestamp;
   completedDate?: Timestamp;

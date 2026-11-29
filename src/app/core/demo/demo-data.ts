@@ -649,8 +649,8 @@ const ADVANCEMENT_SEEDS: AdvancementSeed[] = [
     ageDays: 15,
   },
   {
-    // Approved for the coming Sunday alongside the Riverbend pair above,
-    // so it's on Riverbend's ordination list.
+    // Approved alongside the Riverbend pair above, so it's on Riverbend's
+    // list to be sustained (and only then ordained).
     id: 'adv-elder-truesdale',
     advancementType: 'elder_to_high_priest',
     personName: 'Malcolm Truesdale',
@@ -658,6 +658,17 @@ const ADVANCEMENT_SEEDS: AdvancementSeed[] = [
     status: 'announcement_approved',
     ageDays: 22,
     announce: { weeksOut: 0, batch: 'demo-batch-1', approvedDaysAgo: 8 },
+  },
+  {
+    // Already sustained in his ward, so he's on Cedar Hollow's ordination
+    // list.
+    id: 'adv-elder-adeyemi',
+    advancementType: 'elder_to_high_priest',
+    personName: 'Casimir Adeyemi',
+    unit: CEDAR_HOLLOW,
+    status: 'sustained',
+    ageDays: 30,
+    announce: { weeksOut: -1, batch: 'demo-batch-0', approvedDaysAgo: 12 },
   },
   {
     id: 'adv-elder-sorensen',
@@ -683,6 +694,7 @@ export function demoAdvancementWorkflows(): PriesthoodAdvancementWorkflow[] {
       status: s.status as PriesthoodAdvancementWorkflow['status'],
       proposedDate: daysAgo(s.ageDays),
       ordainedBy: s.ordainedBy,
+      sustainedDate: s.status === 'sustained' ? daysAgo(Math.max(0, s.ageDays - 25)) : undefined,
       ...announcementFields(s.announce),
       hcApprovalUids: Array.from({ length: s.hcApprovals ?? 0 }, (_, i) => `demo-hc-${i + 1}`),
       hcConcernUids: Array.from(
