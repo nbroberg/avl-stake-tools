@@ -1,10 +1,12 @@
 import type { Provider } from '@angular/core';
 import { overrideStakeUnits } from '../units';
 import { DEMO_UNITS } from './demo-units';
+import { AnnouncementsService } from '../announcements.service';
 import { AuthService } from '../auth.service';
 import { CallingsService } from '../callings.service';
 import { PeopleService } from '../people.service';
 import { PriesthoodAdvancementsService } from '../priesthood-advancements.service';
+import { DemoAnnouncementsService } from './demo-announcements.service';
 import { DemoAuthService } from './demo-auth.service';
 import { DemoCallingsService } from './demo-callings.service';
 import { DemoPeopleService } from './demo-people.service';
@@ -15,6 +17,7 @@ const demoProviders: Provider[] = [
   { provide: PeopleService, useClass: DemoPeopleService },
   { provide: CallingsService, useClass: DemoCallingsService },
   { provide: PriesthoodAdvancementsService, useClass: DemoPriesthoodAdvancementsService },
+  { provide: AnnouncementsService, useClass: DemoAnnouncementsService },
 ];
 
 /**
@@ -23,7 +26,7 @@ const demoProviders: Provider[] = [
  *
  *  - the real ward and branch vocabulary is replaced with invented units,
  *    so nothing on screen names a real unit; and
- *  - the three Firestore-backed services are replaced with in-memory
+ *  - the Firestore-backed services are replaced with in-memory
  *    equivalents at the root injector.
  *
  * Everything above them - the route guard, the components, the

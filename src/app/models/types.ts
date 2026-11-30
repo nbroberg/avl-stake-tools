@@ -127,6 +127,7 @@ export type CallingStatus =
   | 'interview_assigned'
   | 'calling_extended'
   | 'accepted'
+  | 'announcement_approved'
   | 'sustained'
   | 'set_apart'
   | 'recorded_in_lcr'
@@ -143,6 +144,7 @@ export type ReleaseStatus =
   // release being extended). Kept so older history entries still label.
   | 'release_extended'
   | 'released'
+  | 'announcement_approved'
   | 'sustained'
   | 'recorded_in_lcr'
   | 'complete';
@@ -154,6 +156,7 @@ export const CALLING_STATUS_ORDER: CallingStatus[] = [
   'interview_assigned',
   'calling_extended',
   'accepted',
+  'announcement_approved',
   'sustained',
   'set_apart',
   'recorded_in_lcr',
@@ -165,6 +168,7 @@ export const RELEASE_STATUS_ORDER: ReleaseStatus[] = [
   'presidency_approved',
   'interview_assigned',
   'released',
+  'announcement_approved',
   'sustained',
   'recorded_in_lcr',
   'complete',
@@ -177,6 +181,7 @@ export const CALLING_STATUS_LABELS: Record<CallingStatus, string> = {
   interview_assigned: 'Interview Assigned',
   calling_extended: 'Interview / Calling Extended',
   accepted: 'Accepted',
+  announcement_approved: 'Approved for Announcement',
   sustained: 'Sustained',
   set_apart: 'Set Apart',
   recorded_in_lcr: 'Recorded in LCR',
@@ -189,6 +194,7 @@ export const RELEASE_STATUS_LABELS: Record<ReleaseStatus, string> = {
   interview_assigned: 'Release Assigned',
   release_extended: 'Release Extended',
   released: 'Released',
+  announcement_approved: 'Approved for Announcement',
   sustained: 'Sustained (Thanks)',
   recorded_in_lcr: 'Recorded in LCR',
   complete: 'Complete',
@@ -242,6 +248,22 @@ export interface CallingWorkflow {
   interviewAssignedDate?: Timestamp;
   extendedDate?: Timestamp;
   acceptedDate?: Timestamp;
+  /**
+   * Announcement approval - see core/announcement.ts. The stake presidency
+   * approves everything waiting at once ("Approve all" on the
+   * Announcements page); each item approved in that one action shares an
+   * `announcementBatchId`, so the batch can be undone together while
+   * nothing in it has moved on yet. `announceOn` is the target Sunday as a
+   * plain stake-local date (YYYY-MM-DD) - deliberately not a Timestamp,
+   * so no time zone conversion can shift it to Saturday. It only shapes
+   * the high council's Sunday list (shown from the Monday before, actionable
+   * from that Sunday); the presidency can record a sustaining any time.
+   * All three are absent on workflows that were already past this stage
+   * when it was introduced.
+   */
+  announcementApprovedDate?: Timestamp;
+  announceOn?: string;
+  announcementBatchId?: string;
   sustainedDate?: Timestamp;
   setApartDate?: Timestamp;
   recordedDate?: Timestamp;
@@ -331,7 +353,8 @@ export interface CallingStatusHistoryEntry {
  * only the stake presidency proposes/approves and the high council votes,
  * the same pairing that already reviews stake-level callings. There is no
  * bishop-side interview/extend/accept/set-apart phase, so this is a
- * shorter ladder than CallingWorkflow's.
+ * shorter ladder than CallingWorkflow's. Like a calling, it's approved
+ * for announcement, then sustained, before the ordination.
  */
 export type PriesthoodAdvancementType = 'priest_to_elder' | 'elder_to_high_priest';
 
@@ -352,6 +375,8 @@ export type AdvancementStatus =
   | 'proposed'
   | 'presidency_approved'
   | 'high_council_approved'
+  | 'announcement_approved'
+  | 'sustained'
   | 'ordained'
   | 'recorded_in_lcr'
   | 'complete';
@@ -360,6 +385,8 @@ export const ADVANCEMENT_STATUS_ORDER: AdvancementStatus[] = [
   'proposed',
   'presidency_approved',
   'high_council_approved',
+  'announcement_approved',
+  'sustained',
   'ordained',
   'recorded_in_lcr',
   'complete',
@@ -369,6 +396,8 @@ export const ADVANCEMENT_STATUS_LABELS: Record<AdvancementStatus, string> = {
   proposed: 'Proposed',
   presidency_approved: 'Stake Presidency Approved',
   high_council_approved: 'High Council Approved',
+  announcement_approved: 'Approved for Announcement',
+  sustained: 'Sustained',
   ordained: 'Ordained',
   recorded_in_lcr: 'Recorded in LCR',
   complete: 'Complete',
@@ -386,6 +415,14 @@ export interface PriesthoodAdvancementWorkflow {
   proposedDate?: Timestamp;
   presidencyApprovedDate?: Timestamp;
   highCouncilApprovedDate?: Timestamp;
+  /** Same semantics as on CallingWorkflow - see core/announcement.ts. */
+  announcementApprovedDate?: Timestamp;
+  announceOn?: string;
+  announcementBatchId?: string;
+  /** When the brother was presented and sustained, before ordination -
+   *  one vote, in his own unit (no per-unit checklist like a stake-level
+   *  calling has). */
+  sustainedDate?: Timestamp;
   ordainedDate?: Timestamp;
   recordedDate?: Timestamp;
   completedDate?: Timestamp;

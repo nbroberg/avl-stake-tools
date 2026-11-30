@@ -47,9 +47,14 @@ describe('sunday-visit', () => {
   });
 
   describe('needsSustaining', () => {
-    it('is true before any unit has sustained', () => {
-      expect(needsSustaining(workflow({ status: 'accepted' }))).toBe(true);
-      expect(needsSustaining(workflow({ workflowType: 'release', status: 'released' }))).toBe(true);
+    it('is true once approved for announcement, before any unit has sustained', () => {
+      expect(needsSustaining(workflow({ status: 'announcement_approved' }))).toBe(true);
+      expect(needsSustaining(workflow({ workflowType: 'release', status: 'announcement_approved' }))).toBe(true);
+    });
+
+    it('is false while still waiting on announcement approval', () => {
+      expect(needsSustaining(workflow({ status: 'accepted' }))).toBe(false);
+      expect(needsSustaining(workflow({ workflowType: 'release', status: 'released' }))).toBe(false);
     });
 
     it('stays true once Finalizing begins but not every unit is in yet', () => {

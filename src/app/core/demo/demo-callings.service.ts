@@ -9,6 +9,7 @@ import type {
 } from '../callings.service';
 import { DATE_FIELD_BY_STATUS, getPreviousStatus, hasEnteredFinalizing, nextStatus } from '../calling-status';
 import { AuthService } from '../auth.service';
+import { callingStatusBeforeAnnouncement } from '../announcement';
 import { callingVisibleToHighCouncil } from '../hc-visibility';
 import { HC_QUORUM_REQUIRED } from '../quorum';
 import { isHighCouncil } from '../roles';
@@ -212,6 +213,10 @@ export class DemoCallingsService
       };
       if (dateField) delete next[dateField];
       if (workflow.status === 'interview_assigned') delete next.assignedTo;
+      if (workflow.status === 'announcement_approved') {
+        delete next.announceOn;
+        delete next.announcementBatchId;
+      }
       return next;
     });
 
@@ -395,7 +400,7 @@ export class DemoCallingsService
     remainingUnits: string[],
   ): CallingStatus | ReleaseStatus {
     const nothingLeft = remainingUnits.length === 0 && !workflow.recordedDate && !workflow.setApartDate;
-    if (nothingLeft) return workflow.workflowType === 'release' ? 'released' : 'accepted';
+    if (nothingLeft) return 'announcement_approved';
     return nextStatus(workflow.workflowType, {
       fullySustained: isFullySustained({ ...workflow, sustainedInUnits: remainingUnits }),
       recorded: !!workflow.recordedDate,
@@ -634,6 +639,71 @@ export class DemoCallingsService
       kind,
       note,
     });
+  }
+
+  /**
+   * Demo-only: the in-memory half of AnnouncementsService.approveAll /
+   * undoBatch (see DemoAnnouncementsService). Same fields and history
+   * note the real transaction writes; the conflict checks live in the
+   * caller, which validates every item before touching either service.
+   */
+  applyAnnouncementApproval(
+    ids: readonly string[],
+    announceOn: string,
+    batchId: string,
+    note: string,
+    actor: AppUser,
+  ): void {
+    const now = Timestamp.now();
+    for (const id of ids) {
+      this.patch(id, (w) => ({
+        ...w,
+        status: 'announcement_approved',
+        announcementApprovedDate: now,
+        announceOn,
+        announcementBatchId: batchId,
+        updatedBy: actor.firebaseUid,
+        updatedAt: now,
+      }));
+      this.appendHistory(id, {
+        id: `${id}-h${Date.now()}`,
+        status: 'announcement_approved',
+        changedBy: actor.firebaseUid,
+        changedByName: actor.displayName,
+        changedAt: now,
+        note,
+      });
+    }
+  }
+
+  /** Demo-only: see applyAnnouncementApproval. */
+  revertAnnouncementApproval(ids: readonly string[], note: string, actor: AppUser): void {
+    const now = Timestamp.now();
+    for (const id of ids) {
+      let status: CallingWorkflow['status'] = 'accepted';
+      this.patch(id, (w) => {
+        status = callingStatusBeforeAnnouncement(w);
+        const next: CallingWorkflow = { ...w, status, updatedBy: actor.firebaseUid, updatedAt: now };
+        delete next.announcementApprovedDate;
+        delete next.announceOn;
+        delete next.announcementBatchId;
+        return next;
+      });
+      this.appendHistory(id, {
+        id: `${id}-h${Date.now()}`,
+        status,
+        changedBy: actor.firebaseUid,
+        changedByName: actor.displayName,
+        changedAt: now,
+        note,
+      });
+    }
+  }
+
+  /** Demo-only: the current in-memory list, for DemoAnnouncementsService's
+   *  conflict checks. */
+  snapshot(): readonly CallingWorkflow[] {
+    return this.workflows$.value;
   }
 
   private patch(id: string, fn: (w: CallingWorkflow) => CallingWorkflow): void {

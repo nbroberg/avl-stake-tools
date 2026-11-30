@@ -205,6 +205,9 @@ export class PriesthoodAdvancementsService {
       ...(dateField ? { [dateField]: deleteField() } : {}),
       ...(workflow.status === 'ordained' ? { ordainedBy: deleteField() } : {}),
       ...(workflow.status === 'complete' ? { recordedDate: deleteField() } : {}),
+      ...(workflow.status === 'announcement_approved'
+        ? { announceOn: deleteField(), announcementBatchId: deleteField() }
+        : {}),
     });
 
     await addDoc(collection(db, COLLECTION, workflow.id, 'history'), {

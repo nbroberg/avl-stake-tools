@@ -70,12 +70,15 @@ import { RouterLink } from '@angular/router';
         <h2 style="margin: 0">What you can do</h2>
         <p style="margin: 0">
           <strong>Stake Presidency</strong> can create and manage every calling, release, and
-          advancement from start to finish.
+          advancement from start to finish, including approving them all for announcement at once
+          on the Announce page.
         </p>
         <p style="margin: 0">
           <strong>High Council</strong> members can see a calling, release, or advancement once it reaches their stage, vote
           to approve proposals, and record what happens during a Sunday visit - sustaining,
           presenting releases for a vote of thanks, setting apart, or ordaining someone in person.
+          The Units page shows what you'll be presenting from the Monday before, and lets you
+          record it from that Sunday.
         </p>
         <p class="muted text-sm" style="margin: 0">
           Your role is set up for you ahead of time - see Questions or access requests below if it
@@ -89,13 +92,18 @@ import { RouterLink } from '@angular/router';
           <dt>Dashboard</dt>
           <dd>Your starting point after signing in - a quick look at what needs attention.</dd>
           <dt>Units</dt>
-          <dd>Pick the ward or branch you're visiting this Sunday to see exactly what needs doing there.</dd>
+          <dd>
+            Pick the ward or branch you're visiting this Sunday to see exactly what needs doing
+            there. High council members see the coming Sunday's items from Monday on.
+          </dd>
           <dt>Assignments</dt>
           <dd>Everything currently waiting on you personally.</dd>
           <dt>Callings</dt>
           <dd>Every calling and release, from the first proposal through completion.</dd>
           <dt>Advancements</dt>
           <dd>Priesthood advancements - Priest to Elder, and Elder to High Priest.</dd>
+          <dt>Announce</dt>
+          <dd>Stake Presidency only - approve everything waiting to be announced, for a chosen Sunday.</dd>
         </dl>
       </div>
 

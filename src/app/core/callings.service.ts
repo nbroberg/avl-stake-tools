@@ -199,7 +199,7 @@ export class CallingsService {
   /**
    * Undo the most recent status advance - for a mis-click or a step taken
    * out of order. Only meaningful on the strictly linear pre-Finalizing
-   * chain (`proposed` through `accepted`/`released`); once a workflow has
+   * chain (`proposed` through `announcement_approved`); once a workflow has
    * any unit sustained, undoing is the three dedicated actions below
    * (unmarkUnitSustained/undoMarkAllUnitsSustained, undoSetApart,
    * undoRecordInLcr) instead, since those track independent facts a
@@ -235,6 +235,11 @@ export class CallingsService {
       updatedAt: serverTimestamp(),
       ...(dateField ? { [dateField]: deleteField() } : {}),
       ...(workflow.status === 'interview_assigned' ? { assignedTo: deleteField() } : {}),
+      // Stepping back out of the announcement stage drops its target
+      // Sunday and batch too (the date field is cleared above).
+      ...(workflow.status === 'announcement_approved'
+        ? { announceOn: deleteField(), announcementBatchId: deleteField() }
+        : {}),
     });
 
     await addDoc(collection(db, COLLECTION, workflow.id, 'history'), {
@@ -271,8 +276,8 @@ export class CallingsService {
    * Record that a workflow has been sustained in one more unit - a ward/
    * branch workflow has exactly one required unit (see
    * core/sunday-visit.ts's requiredUnitsFor), a stake-wide one needs
-   * every unit in the stake. The first unit recorded from `accepted`/
-   * `released` moves `status` to `sustained` - that's entering
+   * every unit in the stake. The first unit recorded from
+   * `announcement_approved` moves `status` to `sustained` - that's entering
    * Finalizing. Reaching every required unit stamps `sustainedDate` and
    * lets `status` advance further still, in case LCR recording and/or
    * setting apart were already logged early (see nextStatus).
@@ -458,7 +463,9 @@ export class CallingsService {
    * `status` should become once `remainingUnits` is what's left after
    * removing some units. If literally nothing has happened yet (no
    * units, no recording, no setting apart), this genuinely reverts to
-   * the pre-Finalizing status; otherwise nextStatus already handles a
+   * the pre-Finalizing status - `announcement_approved`, keeping its
+   * target Sunday, since the approval itself wasn't what was undone;
+   * otherwise nextStatus already handles a
    * drop below full sustaining correctly (it always rests at `sustained`
    * whenever `fullySustained` is false, regardless of the other facts).
    */
@@ -467,9 +474,7 @@ export class CallingsService {
     remainingUnits: string[],
   ): CallingStatus | ReleaseStatus {
     const nothingLeft = remainingUnits.length === 0 && !workflow.recordedDate && !workflow.setApartDate;
-    if (nothingLeft) {
-      return workflow.workflowType === 'release' ? 'released' : 'accepted';
-    }
+    if (nothingLeft) return 'announcement_approved';
     return nextStatus(workflow.workflowType, {
       fullySustained: isFullySustained({ ...workflow, sustainedInUnits: remainingUnits }),
       recorded: !!workflow.recordedDate,

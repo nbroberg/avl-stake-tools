@@ -46,14 +46,16 @@ export function canRollbackStatus(user: AppUser | null): boolean {
  * - High Council: presidency_approved -> high_council_approved (their
  *   vote), and the sustaining/setting-apart/ordaining steps a councilor
  *   performs in person while visiting a unit on a Sunday -
- *   accepted/released -> sustained, accepted/released -> set_apart
+ *   announcement_approved -> sustained, announcement_approved -> set_apart
  *   (sustained and set apart in the same visit), sustained -> sustained
  *   (recording one more unit's vote on a stake-wide calling that's
  *   already partway through Finalizing - status doesn't change until
  *   every unit has weighed in, see core/sunday-visit.ts's
  *   isFullySustained), sustained -> set_apart (set apart on a later
- *   visit), and high_council_approved -> ordained (a priesthood
- *   advancement, performed the same way). See core/sunday-visit.ts for
+ *   visit), and for a priesthood advancement announcement_approved ->
+ *   sustained followed by sustained -> ordained, performed the same way. Nobody advances INTO
+ *   `announcement_approved` this way - that's only ever the presidency's
+ *   "Approve all" (see core/announcement.ts), never a per-item step. See core/sunday-visit.ts for
  *   the presence rule that decides which of those a given workflow is
  *   eligible for.
  * The legality of `from -> to` itself is checked separately via
@@ -64,16 +66,29 @@ export function canAdvanceStatus(
   from: string,
   to: string,
 ): boolean {
+  // Approval for announcement is never a per-item step - see
+  // canApproveAnnouncements and core/announcement.ts.
+  if (to === 'announcement_approved') return false;
   if (isPresidency(user)) return true;
   if (isHighCouncil(user)) {
     if (from === 'presidency_approved' && to === 'high_council_approved') return true;
-    if ((from === 'accepted' || from === 'released') && (to === 'sustained' || to === 'set_apart')) {
+    if (from === 'announcement_approved' && (to === 'sustained' || to === 'set_apart')) return true;
+    // `sustained -> ordained` is a priesthood advancement; the others are
+    // callings (another unit's vote, or setting apart on a later visit).
+    if (from === 'sustained' && (to === 'sustained' || to === 'set_apart' || to === 'ordained')) {
       return true;
     }
-    if (from === 'sustained' && (to === 'sustained' || to === 'set_apart')) return true;
-    if (from === 'high_council_approved' && to === 'ordained') return true;
   }
   return false;
+}
+
+/**
+ * Only the presidency can approve items for announcement - and only all at
+ * once, from the Announcements page (canAdvanceStatus refuses the step
+ * one item at a time).
+ */
+export function canApproveAnnouncements(user: AppUser | null): boolean {
+  return isPresidency(user);
 }
 
 /** Only the presidency can bulk-mark every outstanding unit sustained. */
@@ -107,7 +122,7 @@ export const canUndoRecordInLcr = canRecordInLcr;
 /**
  * Only the presidency can undo a ward/branch workflow's sustaining vote -
  * the one path that rolls a workflow all the way back out of Finalizing to
- * `accepted`/`released` (see CallingsService.unmarkUnitSustained /
+ * `announcement_approved` (see CallingsService.unmarkUnitSustained /
  * statusAfterRemovingUnits), for a mis-click or a test record entered by
  * mistake. Not available to High Council: their own sustaining rights (via
  * a Sunday unit visit - see isHighCouncilMarkSustainedUnit /

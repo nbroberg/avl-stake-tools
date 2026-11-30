@@ -1,5 +1,6 @@
 import { Timestamp } from 'firebase/firestore';
 import { HC_QUORUM_REQUIRED } from '../quorum';
+import { addDays, stakeClock } from '../announcement';
 import { isFullySustained } from '../sunday-visit';
 import type {
   AdvancementHistoryEntry,
@@ -250,6 +251,15 @@ interface WorkflowSeed {
    *  show, regardless of the order they're listed in here. */
   recorded?: boolean;
   setApart?: boolean;
+  /**
+   * For `announcement_approved` seeds: which Sunday it's approved for,
+   * counted in weeks from the most recent Sunday (today, if it's Sunday) -
+   * 0 = already here, so a demo high councilor can record it; 1 = the
+   * coming Sunday, read-only for them Monday to Saturday; 3 = still hidden
+   * from them - and which demo "Approve all" it belonged to. Computed from
+   * today so the demo always looks current.
+   */
+  announce?: { weeksOut: number; batch: string; approvedDaysAgo: number };
 }
 
 /**
@@ -358,6 +368,53 @@ const WORKFLOW_SEEDS: WorkflowSeed[] = [
     notes: 'Moving out of the stake at the end of the month.',
   },
   {
+    // Approved for announcement for the coming Sunday, together with the
+    // release of the man it replaces just below - the pair a demo high
+    // councilor sees on Riverbend's Sunday list (read-only until Sunday).
+    id: 'wf-eq-1st-riverbend',
+    workflowType: 'calling',
+    personName: 'Felix Aguirre',
+    callingName: 'Elders Quorum First Counselor',
+    unit: RIVERBEND,
+    status: 'announcement_approved',
+    ageDays: 19,
+    announce: { weeksOut: 0, batch: 'demo-batch-1', approvedDaysAgo: 8 },
+  },
+  {
+    id: 'wf-release-eq-1st-riverbend',
+    workflowType: 'release',
+    personName: 'Clarence Wiggington',
+    callingName: 'Elders Quorum First Counselor',
+    unit: RIVERBEND,
+    status: 'announcement_approved',
+    ageDays: 19,
+    announce: { weeksOut: 0, batch: 'demo-batch-1', approvedDaysAgo: 8 },
+  },
+  {
+    // Approved for the coming Sunday: a demo high councilor sees it on
+    // Silverpine's list, read-only, from Monday until that Sunday.
+    id: 'wf-bishopric-1st-silverpine',
+    workflowType: 'calling',
+    personName: 'Augustus Lindenbaum',
+    callingName: 'Bishopric First Counselor',
+    unit: SILVERPINE,
+    status: 'announcement_approved',
+    ageDays: 14,
+    announce: { weeksOut: 1, batch: 'demo-batch-2', approvedDaysAgo: 1 },
+  },
+  {
+    // Approved for a Sunday weeks out, so it stays off the high
+    // council's lists for now. The most recent "Approve all", and nothing
+    // in it has moved on, so the Announcements page offers to undo it.
+    id: 'wf-stake-ss-pres',
+    workflowType: 'calling',
+    personName: 'Bernard Kingsley',
+    callingName: 'Stake Sunday School President',
+    status: 'announcement_approved',
+    ageDays: 24,
+    announce: { weeksOut: 3, batch: 'demo-batch-3', approvedDaysAgo: 0 },
+  },
+  {
     // Ward-level calling, sustained but not yet recorded or set apart -
     // the single-unit counterpart to wf-primary-2nd below. Exercises the
     // "Sustained" card's "Undo sustaining" button (canUndoUnitSustain),
@@ -434,6 +491,7 @@ export function demoWorkflows(): CallingWorkflow[] {
         : undefined,
       recordedDate: s.recorded ? daysAgo(Math.max(0, s.ageDays - 3)) : undefined,
       setApartDate: s.setApart ? daysAgo(Math.max(0, s.ageDays - 1)) : undefined,
+      ...announcementFields(s.announce),
       // Councilor UIDs are positional: demo-hc-1 is the first high
       // councilor in the roster, so demoHistory() can name them.
       hcApprovalUids: Array.from({ length: s.hcApprovals ?? 0 }, (_, i) => `demo-hc-${i + 1}`),
@@ -449,6 +507,20 @@ export function demoWorkflows(): CallingWorkflow[] {
       updatedAt: daysAgo(Math.max(0, s.ageDays - 2)),
     } satisfies CallingWorkflow;
   });
+}
+
+function mostRecentSunday(): string {
+  const { date, weekday } = stakeClock();
+  return addDays(date, -weekday);
+}
+
+function announcementFields(announce: WorkflowSeed['announce']) {
+  if (!announce) return {};
+  return {
+    announcementApprovedDate: daysAgo(announce.approvedDaysAgo),
+    announceOn: addDays(mostRecentSunday(), announce.weeksOut * 7),
+    announcementBatchId: announce.batch,
+  };
 }
 
 /** Demo high councilors, in roster order - demo-hc-N maps to index N-1. */
@@ -536,6 +608,7 @@ interface AdvancementSeed {
   hcConcerns?: number;
   ordainedBy?: string;
   notes?: string;
+  announce?: WorkflowSeed['announce'];
 }
 
 /**
@@ -566,6 +639,38 @@ const ADVANCEMENT_SEEDS: AdvancementSeed[] = [
     hcApprovals: 7,
   },
   {
+    // High council approved, waiting on the stake presidency's next
+    // "Approve all" - shows on the Announce page.
+    id: 'adv-elder-amundson',
+    advancementType: 'elder_to_high_priest',
+    personName: 'Trevor Amundson',
+    unit: FAIRHAVEN,
+    status: 'high_council_approved',
+    ageDays: 15,
+  },
+  {
+    // Approved alongside the Riverbend pair above, so it's on Riverbend's
+    // list to be sustained (and only then ordained).
+    id: 'adv-elder-truesdale',
+    advancementType: 'elder_to_high_priest',
+    personName: 'Malcolm Truesdale',
+    unit: RIVERBEND,
+    status: 'announcement_approved',
+    ageDays: 22,
+    announce: { weeksOut: 0, batch: 'demo-batch-1', approvedDaysAgo: 8 },
+  },
+  {
+    // Already sustained in his ward, so he's on Cedar Hollow's ordination
+    // list.
+    id: 'adv-elder-adeyemi',
+    advancementType: 'elder_to_high_priest',
+    personName: 'Casimir Adeyemi',
+    unit: CEDAR_HOLLOW,
+    status: 'sustained',
+    ageDays: 30,
+    announce: { weeksOut: -1, batch: 'demo-batch-0', approvedDaysAgo: 12 },
+  },
+  {
     id: 'adv-elder-sorensen',
     advancementType: 'elder_to_high_priest',
     personName: 'Grant Sorensen',
@@ -589,6 +694,8 @@ export function demoAdvancementWorkflows(): PriesthoodAdvancementWorkflow[] {
       status: s.status as PriesthoodAdvancementWorkflow['status'],
       proposedDate: daysAgo(s.ageDays),
       ordainedBy: s.ordainedBy,
+      sustainedDate: s.status === 'sustained' ? daysAgo(Math.max(0, s.ageDays - 25)) : undefined,
+      ...announcementFields(s.announce),
       hcApprovalUids: Array.from({ length: s.hcApprovals ?? 0 }, (_, i) => `demo-hc-${i + 1}`),
       hcConcernUids: Array.from(
         { length: s.hcConcerns ?? 0 },

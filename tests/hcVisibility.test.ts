@@ -30,6 +30,7 @@ describe('callingVisibleToHighCouncil', () => {
       'interview_assigned',
       'calling_extended',
       'accepted',
+      'announcement_approved',
       'sustained',
       'set_apart',
       'recorded_in_lcr',
@@ -37,9 +38,9 @@ describe('callingVisibleToHighCouncil', () => {
     ]);
   });
 
-  it('shows a calling with no high council vote only once it is ready to sustain', () => {
+  it('shows a calling with no high council vote only once it is approved for announcement', () => {
     expect(visibleSteps('calling', NO_HC_VOTE)).toEqual([
-      'accepted',
+      'announcement_approved',
       'sustained',
       'set_apart',
       'recorded_in_lcr',
@@ -47,10 +48,10 @@ describe('callingVisibleToHighCouncil', () => {
     ]);
   });
 
-  it('shows a release only once it is released, even for a high-council-voted calling', () => {
+  it('shows a release only once it is approved for announcement, even for a high-council-voted calling', () => {
     for (const name of [HC_VOTED, NO_HC_VOTE]) {
       expect(visibleSteps('release', name)).toEqual([
-        'released',
+        'announcement_approved',
         'sustained',
         'recorded_in_lcr',
         'complete',

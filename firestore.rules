@@ -21,16 +21,22 @@ rules_version = '2';
 //   outstanding; and, from a unit visit on a Sunday, mark a unit
 //   sustained, sustain a calling/release (optionally combined with
 //   setting the person apart in the same visit), set someone apart on
-//   its own, or record a priesthood ordination they performed. No other
-//   writes - see isHighCouncilMarkSustainedUnit, isHighCouncilSustain,
-//   isHighCouncilSetApart, and isHighCouncilOrdain below.
+//   its own, sustain a priesthood advancement, or record an ordination
+//   they performed (after it's sustained) - each only once the stake
+//   presidency has approved the item for announcement
+//   (`announcement_approved`; a calling still at `accepted`, a release at
+//   `released` or an advancement at `high_council_approved` is not yet
+//   theirs to present). Moving an item INTO `announcement_approved` is
+//   presidency-only. No other writes - see isHighCouncilMarkSustainedUnit, isHighCouncilSustain,
+//   isHighCouncilSetApart, isHighCouncilSustainAdvancement, and
+//   isHighCouncilOrdain below.
 //
 //   A calling/release enters Finalizing the moment ONE unit sustains it
 //   (`status` moves to `sustained` there, not once every unit has - see
 //   core/callings.service.ts's recomputeStatus/nextStatus), and stays at
 //   `sustained` for as long as it takes every required unit to report -
 //   so the three functions below accept `sustained` as a starting status
-//   too, not just `accepted`/`released`, and accept the small set of
+//   too, not just `announcement_approved`, and accept the small set of
 //   tail literals (`sustained`, `set_apart`, `recorded_in_lcr`,
 //   `complete`) as the result, without independently re-deriving exactly
 //   which one is correct for the given date fields the way the app's own
@@ -281,7 +287,7 @@ service cloud.firestore {
      */
     function isHighCouncilMarkSustainedUnit() {
       return isHighCouncil()
-        && (resource.data.status == 'accepted' || resource.data.status == 'released'
+        && (resource.data.status == 'announcement_approved'
             || resource.data.status == 'sustained')
         && (request.resource.data.status == 'sustained'
             || request.resource.data.status == 'set_apart'
@@ -300,15 +306,16 @@ service cloud.firestore {
      * setting the person apart because the councilor is physically
      * present with them (core/sunday-visit.ts decides which on the
      * client; here we just accept any resulting status Finalizing can
-     * produce). Covers both the calling ladder (accepted -> ...) and the
-     * release ladder (released -> ...), and a workflow already sitting at
-     * `sustained` from an earlier unit's visit. setApartBy, always
+     * produce). Starts from `announcement_approved` - the stake
+     * presidency's clearance to present it, on both the calling and the
+     * release ladder - or from a workflow already sitting at `sustained`
+     * from an earlier unit's visit. setApartBy, always
      * present on this combined write, must be the caller's own recorded
      * name - they can't attribute the act to anyone else.
      */
     function isHighCouncilSustain() {
       return isHighCouncil()
-        && (resource.data.status == 'accepted' || resource.data.status == 'released'
+        && (resource.data.status == 'announcement_approved'
             || resource.data.status == 'sustained')
         && (request.resource.data.status == 'sustained'
             || request.resource.data.status == 'set_apart'
@@ -384,7 +391,8 @@ service cloud.firestore {
       // apart on callingWorkflows above.
       allow update: if (isPresidency() && hiddenWhileProposed())
         || (isHighCouncil()
-            && (isHighCouncilSelfVote() || isHighCouncilQuorumAdvance() || isHighCouncilOrdain()));
+            && (isHighCouncilSelfVote() || isHighCouncilQuorumAdvance()
+                || isHighCouncilSustainAdvancement() || isHighCouncilOrdain()));
 
       match /history/{entryId} {
         allow read: if isPresidency()
@@ -398,14 +406,28 @@ service cloud.firestore {
     }
 
     /**
+     * A high councilor recording, on a unit visit, that the brother was
+     * presented and sustained for ordination - only once the stake
+     * presidency has approved the advancement for announcement. One vote,
+     * so no per-unit list to keep in step.
+     */
+    function isHighCouncilSustainAdvancement() {
+      return isHighCouncil()
+        && resource.data.status == 'announcement_approved'
+        && request.resource.data.status == 'sustained'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'sustainedDate', 'updatedAt', 'updatedBy']);
+    }
+
+    /**
      * A high councilor recording a priesthood ordination they performed
      * on a unit visit. Same own-name restriction as isHighCouncilSetApart
      * on callingWorkflows - they can't attribute the ordination to
-     * anyone else.
+     * anyone else. Only once the advancement has been sustained.
      */
     function isHighCouncilOrdain() {
       return isHighCouncil()
-        && resource.data.status == 'high_council_approved'
+        && resource.data.status == 'sustained'
         && request.resource.data.status == 'ordained'
         && request.resource.data.get('ordainedBy', '') == callerDoc().data.displayName
         && request.resource.data.diff(resource.data).affectedKeys()

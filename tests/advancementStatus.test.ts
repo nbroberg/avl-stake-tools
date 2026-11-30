@@ -20,6 +20,8 @@ describe('getPreviousStatus (advancement lifecycle)', () => {
     expect(path).toEqual([
       'complete',
       'ordained',
+      'sustained',
+      'announcement_approved',
       'high_council_approved',
       'presidency_approved',
       'proposed',

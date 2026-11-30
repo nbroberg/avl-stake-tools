@@ -9,6 +9,7 @@ const PALETTE: Record<string, { bg: string; fg: string }> = {
   assigned_to_be_extended: { bg: 'var(--badge-amber-bg, #fdeecc)', fg: 'var(--badge-amber-fg, #8a6a00)' },
   release_assigned: { bg: 'var(--badge-amber-bg, #fdeecc)', fg: 'var(--badge-amber-fg, #8a6a00)' },
   accepted: { bg: 'var(--badge-mint-bg, #e3f3ea)', fg: 'var(--badge-mint-fg, #1f6b45)' },
+  announcement_approved: { bg: 'var(--badge-olive-bg, #eaf3e3)', fg: 'var(--badge-olive-fg, #3a6b1f)' },
   sustaining_assigned: { bg: 'var(--badge-olive-bg, #eaf3e3)', fg: 'var(--badge-olive-fg, #3a6b1f)' },
   sustained: { bg: 'var(--badge-green-bg, #dff0e6)', fg: 'var(--badge-green-fg, #1f6b45)' },
   released: { bg: 'var(--badge-green-bg, #dff0e6)', fg: 'var(--badge-green-fg, #1f6b45)' },

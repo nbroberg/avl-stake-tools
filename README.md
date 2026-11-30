@@ -45,8 +45,8 @@ Firestore directly).
 the high council votes on, and every priesthood advancement, becomes
 visible at `presidency_approved`. Anything the high council never votes
 on (a release, a ward calling such as EQ secretary, a calling approved
-outside the stake) stays hidden until it's ready to be presented in a unit - sustained, or
-a vote of thanks for a release (`accepted` / `released`). The app writes this as an `hcVisible` flag on
+outside the stake) stays hidden until the stake presidency has approved it for
+announcement (`announcement_approved` - see "Announcement approval" below). The app writes this as an `hcVisible` flag on
 every status change (`core/hc-visibility.ts`); `firestore.rules` only
 serves high councilors documents (and their `history/`) where it's true,
 refuses `hcVisible: true` on a `proposed` document, and a high
@@ -99,7 +99,7 @@ but then diverge. New callings walk the full 10-state pipeline;
 releases skip the high council step (the high council weighs in on who
 gets called, not who gets released) and the set-apart leg.
 
-**New calling (10 states):**
+**New calling (11 states):**
 
 ```
 Proposed
@@ -114,6 +114,8 @@ Interview / Calling Extended
    ↓
 Accepted
    ↓
+Approved for Announcement   ← the presidency's "Approve all", with a
+   ↓                          target Sunday - never a per-item step
 Sustained  ─┬─ Finalizing: entered the moment ONE unit sustains it (not
    ↓        │  every unit - see "Finalizing" below). From here,
 Set Apart   │  sustaining, LCR recording, and setting apart are tracked
@@ -125,14 +127,46 @@ Complete       ← reached automatically once fully sustained, recorded,
                  and set apart - never a direct write.
 ```
 
-**Release (7 states):** same idea, minus the set-apart leg. Release
+**Release (8 states):** same idea, minus the set-apart leg. Release
 Assigned reuses the `interview_assigned` status and `assignedTo` field, so
 the Assignments page treats both workflow types the same way.
 
 ```
 Proposed → Stake Presidency Approved → Release Assigned → Released →
-Sustained/Recorded in LCR (Finalizing) → Complete
+Approved for Announcement → Sustained/Recorded in LCR (Finalizing) → Complete
 ```
+
+**Announcement approval.** Accepted callings, released releases and
+high-council-approved priesthood advancements all wait at their status
+until the stake presidency clears them for announcement from the
+**Announce** page (`pages/announcements.component.ts`). There is one
+button - **Approve all** - and no per-item approval
+(`canAdvanceStatus` refuses `→ announcement_approved` for everyone). It
+runs as a single Firestore transaction across both workflow collections,
+re-checking every item's status, so the whole list is approved or none of
+it is. Each item gets `announcementApprovedDate`, `announceOn` (the target
+Sunday as a plain `YYYY-MM-DD` date in Eastern Time - defaulting to the
+coming Sunday, or today on a Sunday before noon) and a shared
+`announcementBatchId`. The latest batch can be undone as a whole while
+nothing in it has moved on.
+
+A priesthood advancement then gets its own sustaining step before
+ordination: `announcement_approved → sustained → ordained`. It's one vote
+in the brother's own unit (no `sustainedInUnits` checklist), recorded from
+the Units page like a calling's.
+
+`announceOn` only shapes the high council's Sunday list
+(`core/announcement.ts`'s `hcSundayPhase`): an item is hidden from them
+until the Monday before, listed read-only that week, and recordable from
+the Sunday on - and stays listed if presenting is delayed. The presidency
+can record a sustaining any time. `firestore.rules` lets a high councilor
+sustain or set apart only from `announcement_approved` (or, for a
+stake-wide calling partway through, `sustained`), and ordain only once an
+advancement is `sustained`; the date itself is not enforced server-side.
+
+Workflows already at `accepted` / `released` / `high_council_approved` when
+this stage shipped were moved past it by
+`avl-stake-sync/migrations/002-skip-announcement-approval.ts`.
 
 Every transition writes an entry to the workflow's `history/`
 subcollection (append-only, no updates or deletes) with the actor's UID,

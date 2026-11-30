@@ -69,6 +69,7 @@ export const DATE_FIELD_BY_STATUS: Record<string, keyof CallingWorkflow | undefi
   release_extended: 'extendedDate',
   released: 'extendedDate',
   accepted: 'acceptedDate',
+  announcement_approved: 'announcementApprovedDate',
   sustained: 'sustainedDate',
   set_apart: 'setApartDate',
   recorded_in_lcr: 'recordedDate',
@@ -97,7 +98,8 @@ export interface FinalizingFacts {
  * of `recorded_in_lcr`/`set_apart` reflects what's true - or `sustained`
  * if nothing beyond sustaining has happened yet, or sustaining itself
  * isn't yet full. This keeps every existing status literal in the same
- * order they already have (proposed..accepted/released, sustained,
+ * order they already have (proposed..accepted/released,
+ * announcement_approved, sustained,
  * set_apart, recorded_in_lcr, complete) - nothing new is introduced -
  * it's just no longer *the caller's job* to decide which of the last few
  * to land on. Shared by the real and demo services so this derivation

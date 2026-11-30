@@ -40,8 +40,10 @@ import { RouterLink } from '@angular/router';
           <strong>High Council</strong> — sees a calling, release or advancement only once it
           reaches their stage: nothing while Proposed; a calling the council votes on, and every
           advancement, from Stake Presidency Approved; a release or a calling with no council vote
-          only once it's ready to be presented in a unit (sustained, or a vote of thanks for a
-          release). They can only act at specific points:
+          only once the presidency has approved it for announcement. On the Units page an
+          approved item shows up the Monday before its Sunday, so councilors can see what they'll
+          be presenting, and can be recorded from that Sunday on. They can only act at specific
+          points:
           casting a vote (approve or raise a concern) once a proposal reaches Stake Presidency
           Approved; recording what happens during a Sunday visit to a unit — sustaining,
           presenting releases for a vote of thanks, setting apart, or ordaining, in person; and, once a calling has begun
@@ -65,6 +67,11 @@ import { RouterLink } from '@angular/router';
           <dd>Everything currently waiting on you, and — for the presidency — everything waiting stake-wide.</dd>
           <dt>Callings</dt>
           <dd>Every calling and release workflow, from proposal through completion.</dd>
+          <dt>Announce</dt>
+          <dd>
+            Stake Presidency only. Everything waiting for approval to be announced, with one
+            button that approves it all for a chosen Sunday.
+          </dd>
           <dt>LCR Recording</dt>
           <dd>Stake Presidency only. Everything at least one unit has sustained but LCR hasn't recorded yet.</dd>
           <dt>Advancements</dt>
@@ -116,6 +123,10 @@ import { RouterLink } from '@angular/router';
           <li><strong>Interview / Calling Extended</strong> — the interview happened and the calling was extended.</li>
           <li><strong>Accepted</strong> — the person accepted.</li>
           <li>
+            <strong>Approved for Announcement</strong> — the presidency cleared it to be presented.
+            See Approving announcements below.
+          </li>
+          <li>
             <strong>Finalizing</strong> — entered the moment one unit sustains the calling. From
             here, sustaining (every unit, not just one), recording in LCR, and setting apart are
             tracked independently and can happen in any order — see Sustaining and setting apart
@@ -132,8 +143,8 @@ import { RouterLink } from '@angular/router';
           marked Released — otherwise the same Finalizing rules apply:
         </p>
         <p class="muted" style="margin: 0">
-          Proposed → Stake Presidency Approved → Release Assigned → Released → Finalizing
-          (Sustained / Recorded in LCR) → Complete
+          Proposed → Stake Presidency Approved → Release Assigned → Released → Approved for
+          Announcement → Finalizing (Sustained / Recorded in LCR) → Complete
         </p>
         <p class="text-sm muted" style="margin: 0">
           Every workflow's detail page has a History section at the bottom showing every status
@@ -168,6 +179,30 @@ import { RouterLink } from '@angular/router';
           You'll see the running tally (e.g. "7 of 9 approvals") but not who specifically hasn't
           voted yet — that's deliberate, so chasing stragglers stays a real conversation. The
           presidency additionally sees who approved and who raised a concern, by name.
+        </p>
+      </div>
+
+      <div class="card stack">
+        <h2 style="margin: 0">Approving announcements</h2>
+        <p style="margin: 0">
+          Once a calling is accepted, a release is extended, or a priesthood advancement is
+          approved by the high council, it waits for the presidency to approve it for
+          announcement. Nothing is presented in a unit before that.
+        </p>
+        <p style="margin: 0">
+          The presidency does this from the <strong>Announce</strong> page, which lists everything
+          waiting, grouped by unit. There's one button, <strong>Approve all</strong>, and a choice
+          of Sunday. It defaults to the coming Sunday, or to today if it's Sunday before noon
+          (Eastern). Everything on the list is approved together. To hold one item back, roll it
+          back a step from its own page first. Right after approving, an <strong>Undo</strong>
+          puts the whole batch back, as long as nothing in it has been presented yet. After that,
+          roll items back one at a time.
+        </p>
+        <p class="text-sm muted" style="margin: 0">
+          The Sunday is for the high council. An approved item appears on their Units page from
+          the Monday before, read-only, and can be recorded from that Sunday. If it isn't
+          presented that day, it stays on the list until it is. The presidency can record a
+          sustaining at any time, whatever the date.
         </p>
       </div>
 
@@ -213,12 +248,14 @@ import { RouterLink } from '@angular/router';
       <div class="card stack">
         <h2 style="margin: 0">Priesthood Advancements</h2>
         <p style="margin: 0">
-          Simpler than a calling — no interview or sustaining, since there's no calling attached
-          to an ordination:
+          Simpler than a calling — no interview or setting apart. Like a calling, it waits for
+          the presidency to approve it for announcement. The brother is then sustained in his own
+          unit (once, not in every unit), and only after that does he appear on the unit's
+          ordination list:
         </p>
         <p class="muted" style="margin: 0">
-          Proposed → Stake Presidency Approved → High Council Approved → Ordained → Recorded in
-          LCR → Complete
+          Proposed → Stake Presidency Approved → High Council Approved → Approved for
+          Announcement → Sustained → Ordained → Recorded in LCR → Complete
         </p>
         <p class="text-sm muted" style="margin: 0">
           The two types are Priest → Elder and Elder → High Priest. High council voting works the

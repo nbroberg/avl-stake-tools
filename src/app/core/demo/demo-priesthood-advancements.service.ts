@@ -9,6 +9,7 @@ import type {
 } from '../priesthood-advancements.service';
 import { DATE_FIELD_BY_ADVANCEMENT_STATUS, getPreviousStatus } from '../advancement-status';
 import { AuthService } from '../auth.service';
+import { ADVANCEMENT_STATUS_BEFORE_ANNOUNCEMENT } from '../announcement';
 import { advancementVisibleToHighCouncil } from '../hc-visibility';
 import { HC_QUORUM_REQUIRED } from '../quorum';
 import { isHighCouncil } from '../roles';
@@ -181,6 +182,10 @@ export class DemoPriesthoodAdvancementsService
       if (dateField) delete next[dateField];
       if (workflow.status === 'ordained') delete next.ordainedBy;
       if (workflow.status === 'complete') delete next.recordedDate;
+      if (workflow.status === 'announcement_approved') {
+        delete next.announceOn;
+        delete next.announcementBatchId;
+      }
       return next;
     });
 
@@ -247,6 +252,64 @@ export class DemoPriesthoodAdvancementsService
       kind,
       note,
     });
+  }
+
+  /** Demo-only: see DemoCallingsService.applyAnnouncementApproval. */
+  applyAnnouncementApproval(
+    ids: readonly string[],
+    announceOn: string,
+    batchId: string,
+    note: string,
+    actor: AppUser,
+  ): void {
+    const now = Timestamp.now();
+    for (const id of ids) {
+      this.patch(id, (w) => ({
+        ...w,
+        status: 'announcement_approved',
+        announcementApprovedDate: now,
+        announceOn,
+        announcementBatchId: batchId,
+        updatedBy: actor.firebaseUid,
+        updatedAt: now,
+      }));
+      this.appendHistory(id, {
+        id: `${id}-h${Date.now()}`,
+        status: 'announcement_approved',
+        changedBy: actor.firebaseUid,
+        changedByName: actor.displayName,
+        changedAt: now,
+        note,
+      });
+    }
+  }
+
+  /** Demo-only: see DemoCallingsService.revertAnnouncementApproval. */
+  revertAnnouncementApproval(ids: readonly string[], note: string, actor: AppUser): void {
+    const now = Timestamp.now();
+    const status = ADVANCEMENT_STATUS_BEFORE_ANNOUNCEMENT;
+    for (const id of ids) {
+      this.patch(id, (w) => {
+        const next: PriesthoodAdvancementWorkflow = { ...w, status, updatedBy: actor.firebaseUid, updatedAt: now };
+        delete next.announcementApprovedDate;
+        delete next.announceOn;
+        delete next.announcementBatchId;
+        return next;
+      });
+      this.appendHistory(id, {
+        id: `${id}-h${Date.now()}`,
+        status,
+        changedBy: actor.firebaseUid,
+        changedByName: actor.displayName,
+        changedAt: now,
+        note,
+      });
+    }
+  }
+
+  /** Demo-only: see DemoCallingsService.snapshot. */
+  snapshot(): readonly PriesthoodAdvancementWorkflow[] {
+    return this.workflows$.value;
   }
 
   private patch(
