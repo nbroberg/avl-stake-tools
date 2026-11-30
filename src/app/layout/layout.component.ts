@@ -44,6 +44,7 @@ const TEXT_INPUT_TYPES = new Set([
         <a routerLink="/assignments" routerLinkActive="active">Assignments</a>
         <a routerLink="/callings" routerLinkActive="active">Callings</a>
         <a routerLink="/advancements" routerLinkActive="active">Advancements</a>
+        <a routerLink="/playbook" routerLinkActive="active">Playbook</a>
         @if (isPresidency(authService.appUser())) {
           <a routerLink="/announcements" routerLinkActive="active">Announce</a>
           <a routerLink="/lcr-recording" routerLinkActive="active">Recording</a>

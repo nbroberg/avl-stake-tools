@@ -16,6 +16,7 @@ import { AdvancementDetailComponent } from './pages/advancements/advancement-det
 import { UnitsComponent } from './pages/units.component';
 import { LcrRecordingComponent } from './pages/lcr-recording.component';
 import { AnnouncementsComponent } from './pages/announcements.component';
+import { PlaybookComponent } from './pages/playbook.component';
 import { HelpComponent } from './pages/help.component';
 import { HelpReferenceComponent } from './pages/help-reference.component';
 
@@ -46,6 +47,7 @@ export const routes: Routes = [
       { path: 'advancements', component: AdvancementsListComponent },
       { path: 'advancements/new', component: NewAdvancementComponent },
       { path: 'advancements/:id', component: AdvancementDetailComponent },
+      { path: 'playbook', component: PlaybookComponent },
       { path: 'help', component: HelpComponent },
       { path: 'help/reference', component: HelpReferenceComponent },
     ],
