@@ -677,3 +677,11 @@ pre {
      embedded map would keep its own colours, but there are none today, so
      there's deliberately nothing else here. */
 }
+
+/* Printing (the Playbook's Print button, or the browser's own): drop the
+   app chrome and print the page content on white. */
+@media print {
+  :root { color-scheme: light; --bg: #fff; --surface: #fff; --text: #000; --muted: #444; }
+  .app-header, .app-nav, .demo-banner { display: none !important; }
+  .page { max-width: none; padding: 0; }
+}

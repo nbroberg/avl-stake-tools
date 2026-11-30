@@ -5,11 +5,13 @@ import { AnnouncementsService } from '../announcements.service';
 import { AuthService } from '../auth.service';
 import { CallingsService } from '../callings.service';
 import { PeopleService } from '../people.service';
+import { PlaybookService } from '../playbook.service';
 import { PriesthoodAdvancementsService } from '../priesthood-advancements.service';
 import { DemoAnnouncementsService } from './demo-announcements.service';
 import { DemoAuthService } from './demo-auth.service';
 import { DemoCallingsService } from './demo-callings.service';
 import { DemoPeopleService } from './demo-people.service';
+import { DemoPlaybookService } from './demo-playbook.service';
 import { DemoPriesthoodAdvancementsService } from './demo-priesthood-advancements.service';
 
 const demoProviders: Provider[] = [
@@ -18,6 +20,7 @@ const demoProviders: Provider[] = [
   { provide: CallingsService, useClass: DemoCallingsService },
   { provide: PriesthoodAdvancementsService, useClass: DemoPriesthoodAdvancementsService },
   { provide: AnnouncementsService, useClass: DemoAnnouncementsService },
+  { provide: PlaybookService, useClass: DemoPlaybookService },
 ];
 
 /**
