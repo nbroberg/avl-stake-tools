@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { CallingsService } from '../core/callings.service';
+import { PriesthoodAdvancementsService } from '../core/priesthood-advancements.service';
 import { canRecordInLcr, canUndoRecordInLcr, isPresidency } from '../core/roles';
 import {
   isFullySustained,
@@ -13,11 +14,18 @@ import {
 } from '../core/sunday-visit';
 import { workflowScopeLabel } from '../core/units';
 import { formatTimestamp } from '../core/calling-status';
-import type { CallingWorkflow } from '../models/types';
+import {
+  ADVANCEMENT_TYPE_LABELS,
+  type CallingWorkflow,
+  type PriesthoodAdvancementWorkflow,
+} from '../models/types';
 
 /**
  * Stake Presidency-only worklist: every calling or release at least one
- * unit has sustained but LCR hasn't recorded yet. Recording is done
+ * unit has sustained but LCR hasn't recorded yet, and every priesthood
+ * advancement that's been ordained but not recorded. Cards carry the same
+ * colour coding as Callings & Releases (navy calling, orange release),
+ * with advancements in their own violet. Recording is done
  * manually in LCR outside this app - marking it here only records that
  * it happened, when, and by whom (via the audit history), and
  * deliberately doesn't close the workflow by itself (see
@@ -31,6 +39,24 @@ import type { CallingWorkflow } from '../models/types';
   selector: 'app-lcr-recording',
   standalone: true,
   imports: [FormsModule, RouterLink],
+  styles: [
+    `
+      /* Same whole-card shading as the Callings & Releases list, so a
+         calling, a release and an advancement read apart at a glance. */
+      .card.type-calling {
+        background: color-mix(in srgb, var(--primary) 6%, var(--surface));
+        border-left: 4px solid var(--primary);
+      }
+      .card.type-release {
+        background: color-mix(in srgb, var(--release) 8%, var(--surface));
+        border-left: 4px solid var(--release);
+      }
+      .card.type-advancement {
+        background: color-mix(in srgb, var(--advancement) 8%, var(--surface));
+        border-left: 4px solid var(--advancement);
+      }
+    `,
+  ],
   template: `
     <div class="stack">
       <h1 style="margin: 0">LCR Recording</h1>
@@ -39,20 +65,20 @@ import type { CallingWorkflow } from '../models/types';
         <p class="muted">This page is for the Stake Presidency.</p>
       } @else {
         <p class="muted" style="margin: 0">
-          Callings and releases at least one unit has sustained, not yet marked as recorded in
-          LCR. Recording itself still happens in LCR - marking it here just records that it
-          happened.
+          Callings and releases at least one unit has sustained, and priesthood advancements
+          that have been ordained, not yet marked as recorded in LCR. Recording itself still
+          happens in LCR - marking it here just records that it happened.
         </p>
 
-        @if (workflows() === null) {
+        @if (workflows() === null || advancements() === null) {
           <p class="muted">Loading…</p>
-        } @else if (readyToRecord().length === 0) {
+        } @else if (readyToRecord().length === 0 && advancementsToRecord().length === 0) {
           <p class="muted">Nothing waiting on LCR recording right now.</p>
         }
 
         <div class="stack">
           @for (w of readyToRecord(); track w.id) {
-            <div class="card row-between">
+            <div class="card row-between type-{{ w.workflowType }}">
               <div style="min-width: 0">
                 <strong>{{ w.callingName }}</strong>
                 <div class="muted text-sm">
@@ -73,6 +99,29 @@ import type { CallingWorkflow } from '../models/types';
               </div>
             </div>
           }
+          @for (a of advancementsToRecord(); track a.id) {
+            <div class="card row-between type-advancement">
+              <div style="min-width: 0">
+                <strong>{{ advancementTypeLabels[a.advancementType] }}</strong>
+                <div class="muted text-sm">
+                  {{ a.personName }} &middot; {{ workflowScopeLabel(a.unit) }} &middot; Priesthood advancement
+                </div>
+                <div class="muted text-sm">
+                  Ordained{{ a.ordainedDate ? ' ' + formatTimestamp(a.ordainedDate) : '' }}{{
+                    a.ordainedBy ? ' by ' + a.ordainedBy : ''
+                  }}
+                </div>
+              </div>
+              <div class="row" style="flex-wrap: wrap">
+                <a class="btn text-sm" [routerLink]="['/advancements', a.id]">View</a>
+                @if (canRecordInLcr(authService.appUser())) {
+                  <button class="btn btn-primary" [disabled]="busy()" (click)="recordAdvancementInLcr(a)">
+                    Mark recorded
+                  </button>
+                }
+              </div>
+            </div>
+          }
         </div>
 
         <label class="row text-sm muted" style="gap: 0.5rem; min-height: var(--tap)">
@@ -86,7 +135,7 @@ import type { CallingWorkflow } from '../models/types';
               <p class="text-sm muted" style="margin: 0">Nothing recorded and still open.</p>
             }
             @for (w of recordedNotComplete(); track w.id) {
-              <div class="card row-between">
+              <div class="card row-between type-{{ w.workflowType }}">
                 <div style="min-width: 0">
                   <strong>{{ w.callingName }}</strong>
                   <div class="muted text-sm">
@@ -125,6 +174,7 @@ export class LcrRecordingComponent {
   protected readonly workflowScopeLabel = workflowScopeLabel;
   protected readonly formatTimestamp = formatTimestamp;
   protected readonly isFullySustained = isFullySustained;
+  protected readonly advancementTypeLabels = ADVANCEMENT_TYPE_LABELS;
   protected readonly showRecorded = signal(false);
   protected readonly busy = signal(false);
 
@@ -137,6 +187,19 @@ export class LcrRecordingComponent {
    *  `set_apart` once that's true) and LCR hasn't recorded it yet. */
   protected readonly readyToRecord = computed(() =>
     (this.workflows() ?? []).filter(needsLcrRecording),
+  );
+
+  private readonly advancementsService = inject(PriesthoodAdvancementsService);
+  protected readonly advancements = toSignal(this.advancementsService.listWorkflows(), {
+    initialValue: null,
+  });
+
+  /** Ordained, not yet recorded. Recording an advancement closes it on
+   *  the spot (PriesthoodAdvancementsService.advanceStatus), so it never
+   *  sits on the "recorded, not yet complete" shelf below; a mistaken mark
+   *  is rolled back from the advancement's own page. */
+  protected readonly advancementsToRecord = computed(() =>
+    (this.advancements() ?? []).filter((a) => a.status === 'ordained'),
   );
 
   /** Recorded, but not yet fully closed - the undo shelf. */
@@ -158,6 +221,17 @@ export class LcrRecordingComponent {
     this.busy.set(true);
     try {
       await this.callingsService.recordInLcr(w, actor);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  async recordAdvancementInLcr(a: PriesthoodAdvancementWorkflow): Promise<void> {
+    const actor = this.authService.appUser();
+    if (!actor) return;
+    this.busy.set(true);
+    try {
+      await this.advancementsService.advanceStatus(a, 'recorded_in_lcr', actor);
     } finally {
       this.busy.set(false);
     }

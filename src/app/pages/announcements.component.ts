@@ -279,8 +279,8 @@ function groupByUnit(items: { unit?: string; row: Row }[]): UnitGroup[] {
         color: var(--release);
       }
       .type-tag-advancement {
-        background: color-mix(in srgb, var(--muted) 20%, var(--surface));
-        color: var(--text);
+        background: color-mix(in srgb, var(--advancement) 16%, var(--surface));
+        color: var(--advancement);
       }
     `,
   ],

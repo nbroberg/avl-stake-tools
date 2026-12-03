@@ -671,6 +671,16 @@ const ADVANCEMENT_SEEDS: AdvancementSeed[] = [
     announce: { weeksOut: -1, batch: 'demo-batch-0', approvedDaysAgo: 12 },
   },
   {
+    // Ordained, not yet recorded in LCR - shows on the Recording page.
+    id: 'adv-elder-odhiambo',
+    advancementType: 'elder_to_high_priest',
+    personName: 'Percival Odhiambo',
+    unit: SILVERPINE,
+    status: 'ordained',
+    ageDays: 40,
+    ordainedBy: 'Curtis Vandenberg',
+  },
+  {
     id: 'adv-elder-sorensen',
     advancementType: 'elder_to_high_priest',
     personName: 'Grant Sorensen',
