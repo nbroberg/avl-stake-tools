@@ -245,8 +245,8 @@ const TYPE_LABELS: Record<RowType, string> = {
         color: var(--release);
       }
       .type-tag-advancement {
-        background: color-mix(in srgb, var(--muted) 20%, white);
-        color: var(--muted);
+        background: color-mix(in srgb, var(--advancement) 16%, var(--surface));
+        color: var(--advancement);
       }
     `,
   ],

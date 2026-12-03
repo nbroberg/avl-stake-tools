@@ -47,8 +47,12 @@ const TEXT_INPUT_TYPES = new Set([
         @if (isPresidency(authService.appUser())) {
           <a routerLink="/announcements" routerLinkActive="active">Announce</a>
           <a routerLink="/lcr-recording" routerLinkActive="active">Recording</a>
+        } @else {
+          <!-- The presidency's two extra tabs already crowd the bar, so Help
+               stays a tab only for the high council. The presidency still
+               reaches it from the Dashboard's Help card. -->
+          <a routerLink="/help" routerLinkActive="active">Help</a>
         }
-        <a routerLink="/help" routerLinkActive="active">Help</a>
       </nav>
       <main class="app-main">
         <div class="page">

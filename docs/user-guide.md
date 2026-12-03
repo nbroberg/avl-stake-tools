@@ -65,6 +65,8 @@ The navigation bar has these sections (two extra ones, **Announce** and
   least one unit has sustained but LCR hasn't recorded yet.
 - **Priesthood Advancements** — Priest → Elder and Elder → High Priest
   workflows.
+- **Help** — how to use the app. It's a tab for the high council; the
+  presidency opens it from the Help card on the Dashboard.
 - **Diagnostics** — a connectivity check page, useful if the app seems
   stuck or won't load data (see [Diagnostics](#diagnostics) below).
 

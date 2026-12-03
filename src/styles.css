@@ -21,6 +21,9 @@
   /* Distinct from --warn (used for in-page "concern" text) so a release-type
      tag never reads as a warning next to an actual concern on the same card. */
   --release: #c2410c;
+  /* Priesthood advancements get their own hue, apart from callings (navy)
+     and releases (orange), wherever the three are listed together. */
+  --advancement: #6d3fb0;
 
   /* --primary does double duty: it's the navy BEHIND white text (header,
      bottom nav, .btn-primary) and it was also the colour OF text (links,
@@ -646,6 +649,7 @@ pre {
     --danger-text: #f08a80;
     --warn: #e0a83a;
     --release: #f08a52;
+    --advancement: #b996f0;
     /* ...while --danger stays a background carrying white text. */
     --danger: #c23b32;
 
