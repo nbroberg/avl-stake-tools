@@ -575,7 +575,7 @@ function displayStatusLabel(w: CallingWorkflow): string {
                 </tr>
               </thead>
               <tbody>
-                @for (h of history(); track h.id) {
+                @for (h of historyNewestFirst(); track h.id) {
                   <tr>
                     <td data-label="When">{{ formatTimestamp(h.changedAt) }}</td>
                     <td data-label="Status">{{ labelsFor(w)[h.status] ?? h.status }}</td>
@@ -950,6 +950,11 @@ export class CallingDetailComponent {
     ),
     { initialValue: [] },
   );
+
+  /** The History table shows the latest change first. `history` itself
+   *  stays oldest-first: namesFor() folds it in that order so a member's
+   *  most recent display name wins. */
+  protected readonly historyNewestFirst = computed(() => [...this.history()].reverse());
 
   // Signal, not a plain field: Angular is zoneless from v21 on, so state
   // mutated outside a template event binding (here, inside an RxJS

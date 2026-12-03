@@ -148,7 +148,7 @@ import { RouterLink } from '@angular/router';
         </p>
         <p class="text-sm muted" style="margin: 0">
           Every workflow's detail page has a History section at the bottom showing every status
-          change, who made it, and when.
+          change, who made it, and when, newest first.
         </p>
       </div>
 
