@@ -324,7 +324,7 @@ import {
                 </tr>
               </thead>
               <tbody>
-                @for (h of history(); track h.id) {
+                @for (h of historyNewestFirst(); track h.id) {
                   <tr>
                     <td data-label="When">{{ formatTimestamp(h.changedAt) }}</td>
                     <td data-label="Status">{{ statusLabels[h.status] ?? h.status }}</td>
@@ -550,6 +550,11 @@ export class AdvancementDetailComponent {
     ),
     { initialValue: [] },
   );
+
+  /** The History table shows the latest change first. `history` itself
+   *  stays oldest-first: namesFor() folds it in that order so a member's
+   *  most recent display name wins. */
+  protected readonly historyNewestFirst = computed(() => [...this.history()].reverse());
 
   protected readonly notes = signal('');
   protected readonly pendingOrdainedBy = signal('');

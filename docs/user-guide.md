@@ -160,8 +160,8 @@ Approved for Announcement → Finalizing (Sustained / Recorded in LCR) →
 Complete**
 
 Every workflow's detail page has a **History** section at the bottom
-showing every status change, who made it, and when — a full audit trail
-you can always scroll back through.
+showing every status change, who made it, and when, newest first — a
+full audit trail you can always scroll back through.
 
 ### Approving announcements
 
