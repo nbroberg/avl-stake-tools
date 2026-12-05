@@ -11,6 +11,12 @@ import {
 } from '../core/hc-vote';
 import { isHighCouncil, isPresidency } from '../core/roles';
 import { advancementAwaitsAnnouncement, callingAwaitsAnnouncement } from '../core/announcement';
+import {
+  isOpenSetApartForHighCouncil,
+  isSetApartAssignedTo,
+  needsSetApart,
+  setApartAssignee,
+} from '../core/sunday-visit';
 import type { PriesthoodAdvancementWorkflow, RosterSyncStatus } from '../models/types';
 
 @Component({
@@ -83,8 +89,26 @@ import type { PriesthoodAdvancementWorkflow, RosterSyncStatus } from '../models/
             </div>
           </a>
         }
-        @if (awaitingCount() === 0 && awaitingAdvancementCount() === 0) {
-          <p class="muted">Nothing is waiting on your approval right now.</p>
+        @if (mySetApartCount() > 0) {
+          <a class="call-to-action" routerLink="/assignments">
+            <div class="cta-count">{{ mySetApartCount() }}</div>
+            <strong>
+              {{ mySetApartCount() === 1 ? 'person is' : 'people are' }} assigned to you to set apart
+            </strong>
+            <div class="muted text-sm">Record it once it's done.</div>
+          </a>
+        }
+        @if (openSetApartCount() > 0) {
+          <a class="call-to-action" routerLink="/assignments">
+            <div class="cta-count">{{ openSetApartCount() }}</div>
+            <strong>
+              {{ openSetApartCount() === 1 ? 'person is' : 'people are' }} ready to be set apart
+            </strong>
+            <div class="muted text-sm">Sustained, and no one has been assigned yet.</div>
+          </a>
+        }
+        @if (awaitingCount() === 0 && awaitingAdvancementCount() === 0 && mySetApartCount() === 0) {
+          <p class="muted">Nothing is waiting on you right now.</p>
         }
       } @else {
         @if (isPresidency(authService.appUser()) && waitingForAnnouncement() > 0) {
@@ -95,6 +119,25 @@ import type { PriesthoodAdvancementWorkflow, RosterSyncStatus } from '../models/
               approval
             </strong>
             <div class="muted text-sm">Approve them all at once and pick the Sunday.</div>
+          </a>
+        }
+        @if (isPresidency(authService.appUser()) && unassignedSetApartCount() > 0) {
+          <a class="call-to-action" routerLink="/assignments">
+            <div class="cta-count">{{ unassignedSetApartCount() }}</div>
+            <strong>
+              {{ unassignedSetApartCount() === 1 ? 'person needs' : 'people need' }} someone assigned to
+              set them apart
+            </strong>
+            <div class="muted text-sm">Assign a presidency member or high councilor.</div>
+          </a>
+        }
+        @if (isPresidency(authService.appUser()) && mySetApartCount() > 0) {
+          <a class="call-to-action" routerLink="/assignments">
+            <div class="cta-count">{{ mySetApartCount() }}</div>
+            <strong>
+              {{ mySetApartCount() === 1 ? 'person is' : 'people are' }} assigned to you to set apart
+            </strong>
+            <div class="muted text-sm">Record it once it's done.</div>
           </a>
         }
         <p class="muted">Pick a workflow to get started.</p>
@@ -108,7 +151,7 @@ import type { PriesthoodAdvancementWorkflow, RosterSyncStatus } from '../models/
         <a class="list-item" routerLink="/assignments">
           <strong>Assignments</strong>
           <div class="muted text-sm">
-            Your outstanding votes and interviews, plus everything outstanding stake-wide.
+            Your outstanding votes, interviews and set-aparts, plus everything outstanding stake-wide.
           </div>
         </a>
         <a class="list-item" routerLink="/callings">
@@ -159,6 +202,19 @@ export class DashboardComponent {
     const user = this.authService.appUser();
     return this.workflows().filter((w) => callingAwaitsResponseFrom(w, user)).length;
   });
+
+  protected readonly mySetApartCount = computed(() => {
+    const user = this.authService.appUser();
+    return this.workflows().filter((w) => isSetApartAssignedTo(w, user)).length;
+  });
+
+  protected readonly openSetApartCount = computed(
+    () => this.workflows().filter(isOpenSetApartForHighCouncil).length,
+  );
+
+  protected readonly unassignedSetApartCount = computed(
+    () => this.workflows().filter((w) => needsSetApart(w) && !setApartAssignee(w)).length,
+  );
 
   protected readonly awaitingAdvancementCount = computed(() => {
     const user = this.authService.appUser();

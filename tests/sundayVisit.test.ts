@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   canCombineSustainAndSetApart,
+  highCouncilMaySetApart,
+  isOpenSetApartForHighCouncil,
   isRecordedNotComplete,
+  isSetApartAssignedTo,
   needsLcrRecording,
   needsSetApart,
   needsSustaining,
@@ -188,6 +191,44 @@ describe('sunday-visit', () => {
       expect(
         canCombineSustainAndSetApart(workflow({ workflowType: 'release', unit: undefined }), person, 'a'),
       ).toBe(false);
+    });
+  });
+
+  describe('set-apart assignments', () => {
+    const ready = (patch: Partial<CallingWorkflow> = {}) =>
+      workflow({ status: 'sustained', unit: 'a', ...patch });
+
+    it('lets a high councilor set apart a stake auxiliary counselor but not a bishop', () => {
+      expect(highCouncilMaySetApart('Stake Relief Society Second Counselor')).toBe(true);
+      expect(highCouncilMaySetApart('Bishop')).toBe(false);
+    });
+
+    it('matches an assignment to the signed-in user by display name', () => {
+      const w = ready({ setApartAssignedTo: 'Pat Councilor' });
+      expect(isSetApartAssignedTo(w, { displayName: 'Pat Councilor' })).toBe(true);
+      expect(isSetApartAssignedTo(w, { displayName: 'Someone Else' })).toBe(false);
+      expect(isSetApartAssignedTo(w, null)).toBe(false);
+    });
+
+    it('drops an assignment off once the person has been set apart', () => {
+      const w = ready({ setApartAssignedTo: 'Pat Councilor', setApartDate: {} as never });
+      expect(isSetApartAssignedTo(w, { displayName: 'Pat Councilor' })).toBe(false);
+    });
+
+    it('offers an unassigned, sustained calling to the high council', () => {
+      expect(isOpenSetApartForHighCouncil(ready())).toBe(true);
+    });
+
+    it('stops offering it once someone is assigned', () => {
+      expect(isOpenSetApartForHighCouncil(ready({ setApartAssignedTo: 'Pat Councilor' }))).toBe(false);
+    });
+
+    it('never offers a calling only the presidency may set apart', () => {
+      expect(isOpenSetApartForHighCouncil(ready({ callingName: 'Bishop' }))).toBe(false);
+    });
+
+    it('does not offer a calling before sustaining has begun', () => {
+      expect(isOpenSetApartForHighCouncil(ready({ status: 'announcement_approved' }))).toBe(false);
     });
   });
 });

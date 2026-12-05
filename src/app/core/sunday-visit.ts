@@ -1,6 +1,7 @@
 import { getNextStatuses as getNextAdvancementStatuses } from './advancement-status';
+import { authoritiesFor } from './calling-authorities';
 import { stakeUnits, type StakeUnit } from './units';
-import type { CallingWorkflow, Person, PriesthoodAdvancementWorkflow } from '../models/types';
+import type { AppUser, CallingWorkflow, Person, PriesthoodAdvancementWorkflow } from '../models/types';
 
 /**
  * Whether the person this workflow is about is physically present in
@@ -92,6 +93,40 @@ export function needsSetApart(workflow: CallingWorkflow): boolean {
     (workflow.status === 'sustained' || workflow.status === 'recorded_in_lcr') &&
     !workflow.setApartDate
   );
+}
+
+/** Who the presidency has asked to set this person apart, or null. */
+export function setApartAssignee(workflow: Pick<CallingWorkflow, 'setApartAssignedTo'>): string | null {
+  return workflow.setApartAssignedTo?.trim() || null;
+}
+
+/**
+ * Whether a high councilor is among those authorized to set apart for
+ * this calling (Handbook 30.8 - see calling-authorities.ts's
+ * `callSetApart`). Bishops, stake presidency counselors and the like are
+ * set apart by the stake presidency only, so they're never offered to
+ * the high council as an open opportunity.
+ */
+export function highCouncilMaySetApart(callingName: string): boolean {
+  return authoritiesFor(callingName)?.callSetApart.includes('high_councilor') ?? false;
+}
+
+/**
+ * A setting apart waiting on `user` specifically - needsSetApart, and the
+ * presidency assigned it to them. Name-matched against displayName, the
+ * same best-effort match the interview assignment uses.
+ */
+export function isSetApartAssignedTo(workflow: CallingWorkflow, user: Pick<AppUser, 'displayName'> | null): boolean {
+  if (!user || !needsSetApart(workflow)) return false;
+  return setApartAssignee(workflow) === user.displayName.trim();
+}
+
+/**
+ * A setting apart nobody has been assigned yet that a high councilor is
+ * authorized to perform - the high council's "opportunities" list.
+ */
+export function isOpenSetApartForHighCouncil(workflow: CallingWorkflow): boolean {
+  return needsSetApart(workflow) && !setApartAssignee(workflow) && highCouncilMaySetApart(workflow.callingName);
 }
 
 /**

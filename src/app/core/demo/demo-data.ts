@@ -236,6 +236,8 @@ interface WorkflowSeed {
   hcApprovals?: number;
   hcConcerns?: number;
   assignedTo?: string;
+  /** Who the presidency has asked to set the person apart. */
+  setApartAssignedTo?: string;
   notes?: string;
   /**
    * Which stake units have sustained this calling so far - only
@@ -446,7 +448,10 @@ const WORKFLOW_SEEDS: WorkflowSeed[] = [
     // "Awaiting setting apart" reminder, in both the stake view
     // (Callings & Releases, this detail page) and the member's home
     // unit (Units page). Recorded before setting apart, on purpose, to
-    // exercise the "either order" half of Finalizing.
+    // exercise the "either order" half of Finalizing. Assigned to the
+    // demo user, so it lists under "Set-aparts to perform" in either role;
+    // wf-primary-2nd above stays unassigned as the high council's open
+    // opportunity.
     id: 'wf-rs-secretary',
     workflowType: 'calling',
     personName: 'Colleen Ashby',
@@ -455,6 +460,7 @@ const WORKFLOW_SEEDS: WorkflowSeed[] = [
     ageDays: 20,
     sustainedInUnits: [NORTHGATE, RIVERBEND, SILVERPINE, LAKEMONT, FAIRHAVEN, CEDAR_HOLLOW],
     recorded: true,
+    setApartAssignedTo: DEMO_USER.displayName,
   },
   {
     id: 'wf-eq-asst-sec',
@@ -484,6 +490,7 @@ export function demoWorkflows(): CallingWorkflow[] {
       status: s.status as CallingWorkflow['status'],
       proposedDate: daysAgo(s.ageDays),
       assignedTo: s.assignedTo,
+      setApartAssignedTo: s.setApartAssignedTo,
       sustainedInUnits: s.sustainedInUnits,
       sustainedByPresidencyUnits: s.sustainedByPresidencyUnits,
       sustainedDate: isFullySustained({ unit: s.unit, sustainedInUnits: s.sustainedInUnits })

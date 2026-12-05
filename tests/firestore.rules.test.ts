@@ -276,6 +276,41 @@ describe('callingWorkflows - Finalizing stage', () => {
   });
 });
 
+describe('callingWorkflows - assigning who sets apart', () => {
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'callingWorkflows', 'wf-assign'), {
+        workflowType: 'calling',
+        status: 'sustained',
+        hcVisible: true,
+        sustainedInUnits: ['900101'],
+      });
+    });
+  });
+
+  it('lets the presidency assign the setting apart', async () => {
+    const db = testEnv.authenticatedContext(PRESIDENT_UID).firestore();
+    await assertSucceeds(
+      updateDoc(doc(db, 'callingWorkflows', 'wf-assign'), {
+        setApartAssignedTo: 'Councilor',
+        updatedAt: new Date(),
+        updatedBy: PRESIDENT_UID,
+      }),
+    );
+  });
+
+  it('does not let a high councilor assign it, even to themselves', async () => {
+    const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, 'callingWorkflows', 'wf-assign'), {
+        setApartAssignedTo: 'Councilor',
+        updatedAt: new Date(),
+        updatedBy: COUNCILOR_UID,
+      }),
+    );
+  });
+});
+
 describe('callingWorkflows - undoing an early set-apart', () => {
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {

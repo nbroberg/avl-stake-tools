@@ -333,6 +333,11 @@ import {
                 @if (row.workflow.status === 'recorded_in_lcr') {
                   <p class="text-sm muted" style="margin: 0.15rem 0 0">Awaiting setting apart</p>
                 }
+                @if (row.workflow.setApartAssignedTo) {
+                  <p class="text-sm muted" style="margin: 0.15rem 0 0">
+                    Assigned to {{ row.workflow.setApartAssignedTo }}
+                  </p>
+                }
               </div>
               @if (row.canAct) {
                 <button class="btn btn-primary" [disabled]="busy()" (click)="setApart(row.workflow)">

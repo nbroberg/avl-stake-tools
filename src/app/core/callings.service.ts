@@ -572,6 +572,33 @@ export class CallingsService {
     });
   }
 
+  /**
+   * Assign (or, with an empty name, unassign) who should set the person
+   * apart. Presidency only - firestore.rules gives the presidency an
+   * unrestricted update path and no high council path touches this
+   * field. Doesn't change status; just records the assignment and an
+   * audit-history note.
+   */
+  async assignSetApart(
+    workflow: Pick<CallingWorkflow, 'id' | 'status'>,
+    actor: AppUser,
+    assignee: string,
+  ): Promise<void> {
+    const name = assignee.trim();
+    await updateDoc(doc(db, COLLECTION, workflow.id), {
+      setApartAssignedTo: name ? name : deleteField(),
+      updatedBy: actor.firebaseUid,
+      updatedAt: serverTimestamp(),
+    });
+    await addDoc(collection(db, COLLECTION, workflow.id, 'history'), {
+      status: workflow.status,
+      changedBy: actor.firebaseUid,
+      changedByName: actor.displayName,
+      changedAt: serverTimestamp(),
+      note: name ? `Setting apart assigned to ${name}.` : 'Setting apart assignment cleared.',
+    });
+  }
+
   /** Undo a set-apart log - for a mis-click, or one recorded too early. */
   async undoSetApart(
     workflow: Pick<CallingWorkflow, 'id' | 'workflowType' | 'unit' | 'status' | 'sustainedInUnits' | 'recordedDate'>,
