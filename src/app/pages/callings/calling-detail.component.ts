@@ -723,28 +723,6 @@ function displayStatusLabel(w: CallingWorkflow): string {
         /* A cell with no note would otherwise render as an empty stacked row. */
         .history .note-empty { display: none; }
       }
-      /* Landing on this page directly (deep link, notification) gives no
-         other cue whether it's a calling or a release - the status badge
-         alone doesn't disambiguate since both ladders share status words.
-         Matches the type-tag convention from callings-list/assignments. */
-      .type-tag {
-        display: inline-block;
-        margin-left: 0.4rem;
-        padding: 0.1rem 0.5rem;
-        border-radius: 999px;
-        font-size: 0.7rem;
-        font-weight: 700;
-        letter-spacing: 0.02em;
-        vertical-align: middle;
-      }
-      .type-tag-calling {
-        background: color-mix(in srgb, var(--primary) 16%, var(--surface));
-        color: var(--primary);
-      }
-      .type-tag-release {
-        background: color-mix(in srgb, var(--release) 18%, var(--surface));
-        color: var(--release);
-      }
     `,
   ],
 })

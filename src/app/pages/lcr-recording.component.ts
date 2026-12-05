@@ -39,24 +39,6 @@ import {
   selector: 'app-lcr-recording',
   standalone: true,
   imports: [FormsModule, RouterLink],
-  styles: [
-    `
-      /* Same whole-card shading as the Callings & Releases list, so a
-         calling, a release and an advancement read apart at a glance. */
-      .card.type-calling {
-        background: color-mix(in srgb, var(--primary) 6%, var(--surface));
-        border-left: 4px solid var(--primary);
-      }
-      .card.type-release {
-        background: color-mix(in srgb, var(--release) 8%, var(--surface));
-        border-left: 4px solid var(--release);
-      }
-      .card.type-advancement {
-        background: color-mix(in srgb, var(--advancement) 8%, var(--surface));
-        border-left: 4px solid var(--advancement);
-      }
-    `,
-  ],
   template: `
     <div class="stack">
       <h1 style="margin: 0">LCR Recording</h1>

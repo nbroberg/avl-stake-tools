@@ -681,3 +681,46 @@ pre {
      embedded map would keep its own colours, but there are none today, so
      there's deliberately nothing else here. */
 }
+
+/* ---------------------------------------------------------------------
+   Workflow type - calling, release, priesthood advancement. One
+   definition for every page, so each type reads the same everywhere:
+   a row/card gets a tinted background and a 4px left border in the
+   type's color, and the small pill tag beside a title uses the same
+   color. All mixes are against --surface so dark mode follows the
+   tokens above.
+   --------------------------------------------------------------------- */
+.type-calling {
+  background: color-mix(in srgb, var(--primary) 6%, var(--surface));
+  border-left: 4px solid var(--primary);
+}
+.type-release {
+  background: color-mix(in srgb, var(--release) 8%, var(--surface));
+  border-left: 4px solid var(--release);
+}
+.type-advancement {
+  background: color-mix(in srgb, var(--advancement) 8%, var(--surface));
+  border-left: 4px solid var(--advancement);
+}
+.type-tag {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+}
+.type-tag-calling {
+  background: color-mix(in srgb, var(--primary) 16%, var(--surface));
+  color: var(--primary);
+}
+.type-tag-release {
+  background: color-mix(in srgb, var(--release) 18%, var(--surface));
+  color: var(--release);
+}
+.type-tag-advancement {
+  background: color-mix(in srgb, var(--advancement) 16%, var(--surface));
+  color: var(--advancement);
+}

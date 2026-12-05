@@ -81,16 +81,6 @@ function labelFor(w: CallingWorkflow): string {
       .filters .field {
         flex: 1 1 10rem;
       }
-      /* Whole-card shading so a calling vs. a release reads at a glance,
-         not just from the small text label in the subtitle line. */
-      .list-item.type-calling {
-        background: color-mix(in srgb, var(--primary) 6%, var(--surface));
-        border-left: 4px solid var(--primary);
-      }
-      .list-item.type-release {
-        background: color-mix(in srgb, var(--release) 8%, var(--surface));
-        border-left: 4px solid var(--release);
-      }
     `,
   ],
   template: `

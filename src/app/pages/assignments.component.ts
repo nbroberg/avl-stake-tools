@@ -285,39 +285,6 @@ const TYPE_LABELS: Record<RowType, string> = {
         padding: 0.3rem 0.75rem;
         font-size: 0.85rem;
       }
-      /* Left-border accent so a whole row/card reads as "calling" or
-         "release" at a glance, without relying on the text tag alone. */
-      .type-calling {
-        border-left: 4px solid var(--primary);
-      }
-      .type-release {
-        border-left: 4px solid var(--release);
-      }
-      .type-advancement {
-        border-left: 4px solid var(--muted);
-      }
-      .type-tag {
-        display: inline-block;
-        margin-left: 0.4rem;
-        padding: 0.1rem 0.5rem;
-        border-radius: 999px;
-        font-size: 0.7rem;
-        font-weight: 700;
-        letter-spacing: 0.02em;
-        vertical-align: middle;
-      }
-      .type-tag-calling {
-        background: color-mix(in srgb, var(--primary) 16%, white);
-        color: var(--primary);
-      }
-      .type-tag-release {
-        background: color-mix(in srgb, var(--release) 18%, var(--surface));
-        color: var(--release);
-      }
-      .type-tag-advancement {
-        background: color-mix(in srgb, var(--advancement) 16%, var(--surface));
-        color: var(--advancement);
-      }
     `,
   ],
 })
