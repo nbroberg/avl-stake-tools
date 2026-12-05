@@ -24,6 +24,10 @@
   /* Priesthood advancements get their own hue, apart from callings (navy)
      and releases (orange), wherever the three are listed together. */
   --advancement: #6d3fb0;
+  /* The calling hue, apart from --primary: --primary must stay a dark navy
+     behind white text in both themes, so it can't also be the light ink a
+     calling tag needs on a dark card. Same navy here, so nothing shifts. */
+  --calling: #1c3f60;
 
   /* --primary does double duty: it's the navy BEHIND white text (header,
      bottom nav, .btn-primary) and it was also the colour OF text (links,
@@ -650,6 +654,8 @@ pre {
     --warn: #e0a83a;
     --release: #f08a52;
     --advancement: #b996f0;
+    /* Same soft blue as --link - matches the release/advancement tints. */
+    --calling: #7fb8ee;
     /* ...while --danger stays a background carrying white text. */
     --danger: #c23b32;
 
@@ -691,8 +697,8 @@ pre {
    tokens above.
    --------------------------------------------------------------------- */
 .type-calling {
-  background: color-mix(in srgb, var(--primary) 6%, var(--surface));
-  border-left: 4px solid var(--primary);
+  background: color-mix(in srgb, var(--calling) 6%, var(--surface));
+  border-left: 4px solid var(--calling);
 }
 .type-release {
   background: color-mix(in srgb, var(--release) 8%, var(--surface));
@@ -713,8 +719,8 @@ pre {
   vertical-align: middle;
 }
 .type-tag-calling {
-  background: color-mix(in srgb, var(--primary) 16%, var(--surface));
-  color: var(--primary);
+  background: color-mix(in srgb, var(--calling) 16%, var(--surface));
+  color: var(--calling);
 }
 .type-tag-release {
   background: color-mix(in srgb, var(--release) 18%, var(--surface));
