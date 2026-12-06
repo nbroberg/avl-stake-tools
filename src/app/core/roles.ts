@@ -98,14 +98,33 @@ export function canMarkAllUnitsSustained(user: AppUser | null): boolean {
 
 /**
  * Whether the caller may log (or undo) that a calling was set apart.
- * Presidency always; a High Councilor only once Finalizing has begun -
+ * Presidency always; a High Councilor only for a calling the handbook
+ * lets them set apart (`hcMaySetApart`), and only once Finalizing has begun -
  * `status` is `sustained` (sustaining under way, possibly not full yet)
  * or `recorded_in_lcr` (already recorded, awaiting this) - matching the
  * same window core/sunday-visit.ts's needsSetApart offers it in.
  */
-export function canLogSetApart(user: AppUser | null, workflow: Pick<CallingWorkflow, 'status'>): boolean {
+export function canLogSetApart(
+  user: AppUser | null,
+  workflow: Pick<CallingWorkflow, 'status' | 'hcMaySetApart'>,
+): boolean {
   if (isPresidency(user)) return true;
-  return isHighCouncil(user) && (workflow.status === 'sustained' || workflow.status === 'recorded_in_lcr');
+  return (
+    isHighCouncil(user) &&
+    workflow.hcMaySetApart === true &&
+    (workflow.status === 'sustained' || workflow.status === 'recorded_in_lcr')
+  );
+}
+
+/**
+ * Whether the caller may set this person apart at all, ignoring status -
+ * the presidency always may; a high councilor only for callings Handbook
+ * 30.8 lets them set apart (see CallingWorkflow.hcMaySetApart).
+ * firestore.rules enforces the same thing on every set-apart write.
+ */
+export function maySetApart(user: AppUser | null, workflow: Pick<CallingWorkflow, 'hcMaySetApart'>): boolean {
+  if (isPresidency(user)) return true;
+  return isHighCouncil(user) && workflow.hcMaySetApart === true;
 }
 
 /** Alias for canLogSetApart - undoing a set-apart log uses the same eligibility. */

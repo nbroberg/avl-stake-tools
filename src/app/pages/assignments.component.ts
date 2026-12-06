@@ -14,12 +14,20 @@ import {
   tally,
   type HcTally,
 } from '../core/hc-vote';
-import { isPresidency } from '../core/roles';
-import { workflowScopeLabel } from '../core/units';
+import { isHighCouncil, isPresidency } from '../core/roles';
+import { unitLabel, workflowScopeLabel } from '../core/units';
+import { PeopleService } from '../core/people.service';
+import {
+  isOpenSetApartForHighCouncil,
+  isSetApartAssignedTo,
+  needsSetApart,
+  setApartAssignee,
+} from '../core/sunday-visit';
 import { formatTimestamp } from '../core/calling-status';
 import {
   ADVANCEMENT_TYPE_LABELS,
   type CallingWorkflow,
+  type Person,
   type PriesthoodAdvancementWorkflow,
 } from '../models/types';
 
@@ -71,7 +79,7 @@ const TYPE_LABELS: Record<RowType, string> = {
 
       <div class="stack">
         <strong>Your assignments</strong>
-        @if (myVotes().length === 0 && myInterviews().length === 0) {
+        @if (myVotes().length === 0 && myInterviews().length === 0 && mySetAparts().length === 0) {
           <p class="muted">Nothing is currently assigned to you.</p>
         } @else {
           @if (myVotes().length > 0) {
@@ -98,8 +106,41 @@ const TYPE_LABELS: Record<RowType, string> = {
               }
             </div>
           }
+          @if (mySetAparts().length > 0) {
+            <div class="stack">
+              <span class="text-sm muted">Set-aparts to perform</span>
+              @for (row of mySetAparts(); track row.id) {
+                <a class="list-item type-{{ row.type }}" [routerLink]="row.link">
+                  <strong>{{ row.title }}</strong>
+                  <span class="type-tag type-tag-{{ row.type }}">{{ typeLabel(row.type) }}</span>
+                  <div class="muted text-sm">{{ row.subtitle }}</div>
+                </a>
+              }
+            </div>
+          }
         }
       </div>
+
+      @if (isHighCouncil(authService.appUser())) {
+        <div class="stack">
+          <strong>Ready to be set apart</strong>
+          <p class="text-sm muted" style="margin: 0">
+            Sustained but not yet set apart, and the stake presidency hasn't assigned anyone yet.
+            A high councilor may set these apart.
+          </p>
+          @if (openSetAparts().length === 0) {
+            <p class="muted">Nothing is waiting to be set apart.</p>
+          } @else {
+            @for (row of openSetAparts(); track row.id) {
+              <a class="list-item type-{{ row.type }}" [routerLink]="row.link">
+                <strong>{{ row.title }}</strong>
+                <span class="type-tag type-tag-{{ row.type }}">{{ typeLabel(row.type) }}</span>
+                <div class="muted text-sm">{{ row.subtitle }}</div>
+              </a>
+            }
+          }
+        </div>
+      }
 
       @if (isPresidency(authService.appUser())) {
         <div class="stack">
@@ -201,6 +242,35 @@ const TYPE_LABELS: Record<RowType, string> = {
               }
             }
           </div>
+
+          <div class="stack">
+            <span class="text-sm muted">Set-apart assignments</span>
+            @if (allSetAparts().length === 0) {
+              <p class="muted">Nobody is currently waiting to be set apart.</p>
+            } @else {
+              @for (row of allSetAparts(); track row.id) {
+                <div class="card row-between type-{{ row.type }}">
+                  <div>
+                    <strong>{{ row.title }}</strong>
+                    <span class="type-tag type-tag-{{ row.type }}">{{ typeLabel(row.type) }}</span>
+                    <p class="muted text-sm" style="margin: 0">{{ row.subtitle }}</p>
+                  </div>
+                  <div style="text-align: right">
+                    @if (row.assignedTo) {
+                      <p class="text-sm" style="margin: 0 0 0.4rem">
+                        Assigned to <strong>{{ row.assignedTo }}</strong>
+                      </p>
+                    } @else {
+                      <p class="text-sm" style="margin: 0 0 0.4rem; color: var(--warn)">Unassigned</p>
+                    }
+                    <a class="btn btn-responsive" [routerLink]="row.link">
+                      {{ row.assignedTo ? 'View' : 'Assign' }}
+                    </a>
+                  </div>
+                </div>
+              }
+            }
+          </div>
         </div>
       }
     </div>
@@ -215,45 +285,13 @@ const TYPE_LABELS: Record<RowType, string> = {
         padding: 0.3rem 0.75rem;
         font-size: 0.85rem;
       }
-      /* Left-border accent so a whole row/card reads as "calling" or
-         "release" at a glance, without relying on the text tag alone. */
-      .type-calling {
-        border-left: 4px solid var(--primary);
-      }
-      .type-release {
-        border-left: 4px solid var(--release);
-      }
-      .type-advancement {
-        border-left: 4px solid var(--muted);
-      }
-      .type-tag {
-        display: inline-block;
-        margin-left: 0.4rem;
-        padding: 0.1rem 0.5rem;
-        border-radius: 999px;
-        font-size: 0.7rem;
-        font-weight: 700;
-        letter-spacing: 0.02em;
-        vertical-align: middle;
-      }
-      .type-tag-calling {
-        background: color-mix(in srgb, var(--primary) 16%, white);
-        color: var(--primary);
-      }
-      .type-tag-release {
-        background: color-mix(in srgb, var(--release) 18%, var(--surface));
-        color: var(--release);
-      }
-      .type-tag-advancement {
-        background: color-mix(in srgb, var(--advancement) 16%, var(--surface));
-        color: var(--advancement);
-      }
     `,
   ],
 })
 export class AssignmentsComponent {
   protected readonly authService = inject(AuthService);
   protected readonly isPresidency = isPresidency;
+  protected readonly isHighCouncil = isHighCouncil;
   protected readonly typeLabel = (type: RowType) => TYPE_LABELS[type];
 
   private readonly callingsService = inject(CallingsService);
@@ -266,6 +304,52 @@ export class AssignmentsComponent {
   private readonly advancementWorkflows = toSignal(this.advancementsService.listWorkflows(), {
     initialValue: [] as PriesthoodAdvancementWorkflow[],
   });
+
+  private readonly peopleService = inject(PeopleService);
+  private readonly people = toSignal(this.peopleService.list(), { initialValue: [] as Person[] });
+  private readonly peopleById = computed(() => new Map(this.people().map((p) => [p.id, p])));
+
+  /**
+   * A set-apart row. The subtitle names the unit the person attends -
+   * where the setting apart will actually happen - rather than the
+   * calling's scope: for a stake calling the scope is just "Stake", which
+   * doesn't tell a councilor where to go.
+   */
+  private setApartRow(w: CallingWorkflow): InterviewAssignmentRow {
+    const where = w.unit ?? this.peopleById().get(w.personId)?.unit;
+    return {
+      id: w.id,
+      type: w.workflowType,
+      title: w.callingName,
+      subtitle: where ? `${w.personName} · ${unitLabel(where)}` : w.personName,
+      link: ['/callings', w.id],
+      assignedTo: setApartAssignee(w),
+    };
+  }
+
+  /** Setting-aparts the presidency has assigned to the signed-in user. */
+  protected readonly mySetAparts = computed<PersonalRow[]>(() => {
+    const user = this.authService.appUser();
+    return this.workflows()
+      .filter((w) => isSetApartAssignedTo(w, user))
+      .map((w) => this.setApartRow(w));
+  });
+
+  /** Unassigned setting-aparts a high councilor is authorized to perform. */
+  protected readonly openSetAparts = computed<PersonalRow[]>(() =>
+    this.workflows()
+      .filter(isOpenSetApartForHighCouncil)
+      .map((w) => this.setApartRow(w)),
+  );
+
+  /** Everyone waiting to be set apart, stake-wide - unassigned first, so
+   *  the presidency sees what still needs someone. */
+  protected readonly allSetAparts = computed<InterviewAssignmentRow[]>(() =>
+    this.workflows()
+      .filter(needsSetApart)
+      .map((w) => this.setApartRow(w))
+      .sort((a, b) => Number(!!a.assignedTo) - Number(!!b.assignedTo)),
+  );
 
   /**
    * The signed-in high councilor's own outstanding votes - same predicate

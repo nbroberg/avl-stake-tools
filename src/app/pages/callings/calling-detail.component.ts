@@ -19,6 +19,7 @@ import {
   canUndoUnitSustain,
   isHighCouncil,
   isPresidency,
+  maySetApart,
 } from '../../core/roles';
 import { callingNeedsHcApproval, namesFor, tally } from '../../core/hc-vote';
 import { formatAnnounceOn, hcSundayPhase, stakeToday } from '../../core/announcement';
@@ -96,7 +97,11 @@ function displayStatusLabel(w: CallingWorkflow): string {
             }
             @if (w.setApartBy) {
               <p class="text-sm" style="margin: 0.25rem 0 0">
-                <span class="muted">Set apart by:</span> <strong>{{ w.setApartBy }}</strong>
+                <span class="muted">Set apart by: </span><strong>{{ w.setApartBy }}</strong>
+              </p>
+            } @else if (w.setApartAssignedTo) {
+              <p class="text-sm" style="margin: 0.25rem 0 0">
+                <span class="muted">Setting apart assigned to: </span><strong>{{ w.setApartAssignedTo }}</strong>
               </p>
             }
           </div>
@@ -361,25 +366,21 @@ function displayStatusLabel(w: CallingWorkflow): string {
                   Undo setting apart
                 </button>
               }
-            } @else if (canLogSetApart(authService.appUser(), w)) {
-              <div class="field">
-                @if (isHighCouncil(authService.appUser())) {
-                  <!-- Firestore rules only let a high councilor record
-                       set_apart with their OWN recorded name - they
-                       can't attribute it to anyone else - so there's
-                       nothing to pick here. -->
-                  <label>Set apart by</label>
-                  <p class="text-sm" style="margin: 0">
-                    You, {{ authService.appUser()?.displayName }}.
-                  </p>
-                } @else {
-                  <label>Set apart by (optional)</label>
+            } @else {
+              @if (isPresidency(authService.appUser())) {
+                <!-- Assigning ahead of time is how a councilor learns it's
+                     theirs: it lists under "Your assignments" for them. -->
+                <div class="field">
+                  <label>Assign setting apart to</label>
                   @if (eligibleExtenders().length > 0) {
                     <select
-                      [ngModel]="pendingSetApartBy()"
-                      (ngModelChange)="pendingSetApartBy.set($event)"
+                      [ngModel]="pendingSetApartAssignee() ?? w.setApartAssignedTo ?? ''"
+                      (ngModelChange)="pendingSetApartAssignee.set($event)"
                     >
-                      <option value="">— unspecified —</option>
+                      <option value="">— unassigned —</option>
+                      @if (w.setApartAssignedTo && !isEligibleName(w.setApartAssignedTo)) {
+                        <option [value]="w.setApartAssignedTo">{{ w.setApartAssignedTo }}</option>
+                      }
                       @for (p of eligibleExtenders(); track p.id) {
                         <option [value]="p.name">
                           {{ p.name }} — {{ eligibilityLabel(p) }}
@@ -388,18 +389,67 @@ function displayStatusLabel(w: CallingWorkflow): string {
                     </select>
                   } @else {
                     <input
-                      [ngModel]="pendingSetApartBy()"
-                      (ngModelChange)="pendingSetApartBy.set($event)"
-                      placeholder="Name (optional)"
+                      [ngModel]="pendingSetApartAssignee() ?? w.setApartAssignedTo ?? ''"
+                      (ngModelChange)="pendingSetApartAssignee.set($event)"
+                      placeholder="Name"
                     />
                   }
+                </div>
+                @if (setApartAssignmentDirty(w)) {
+                  <button class="btn btn-responsive" [disabled]="busy()" (click)="assignSetApart(w)">
+                    Save assignment
+                  </button>
                 }
-              </div>
-              <button class="btn btn-primary btn-responsive" [disabled]="busy()" (click)="logSetApart(w)">
-                Log set apart
-              </button>
-            } @else {
-              <p class="text-sm muted" style="margin: 0">Not yet set apart.</p>
+              } @else if (w.setApartAssignedTo) {
+                <p class="text-sm" style="margin: 0">
+                  Assigned to <strong>{{ w.setApartAssignedTo }}</strong>.
+                </p>
+              }
+              @if (canLogSetApart(authService.appUser(), w)) {
+                <div class="field">
+                  @if (isHighCouncil(authService.appUser())) {
+                    <!-- Firestore rules only let a high councilor record
+                         set_apart with their OWN recorded name - they
+                         can't attribute it to anyone else - so there's
+                         nothing to pick here. -->
+                    <label>Set apart by</label>
+                    <p class="text-sm" style="margin: 0">
+                      You, {{ authService.appUser()?.displayName }}.
+                    </p>
+                  } @else {
+                    <label>Set apart by (optional)</label>
+                    @if (eligibleExtenders().length > 0) {
+                      <select
+                        [ngModel]="pendingSetApartBy()"
+                        (ngModelChange)="pendingSetApartBy.set($event)"
+                      >
+                        <option value="">— unspecified —</option>
+                        @for (p of eligibleExtenders(); track p.id) {
+                          <option [value]="p.name">
+                            {{ p.name }} — {{ eligibilityLabel(p) }}
+                          </option>
+                        }
+                      </select>
+                    } @else {
+                      <input
+                        [ngModel]="pendingSetApartBy()"
+                        (ngModelChange)="pendingSetApartBy.set($event)"
+                        placeholder="Name (optional)"
+                      />
+                    }
+                  }
+                </div>
+                <button class="btn btn-primary btn-responsive" [disabled]="busy()" (click)="logSetApart(w)">
+                  Log set apart
+                </button>
+              } @else if (isHighCouncil(authService.appUser()) && !w.hcMaySetApart) {
+                <p class="text-sm muted" style="margin: 0">
+                  Not yet set apart. The handbook reserves setting apart for this calling to
+                  {{ actorList(authorities()?.callSetApart ?? []).toLowerCase() }}.
+                </p>
+              } @else {
+                <p class="text-sm muted" style="margin: 0">Not yet set apart.</p>
+              }
             }
           </div>
         }
@@ -679,28 +729,6 @@ function displayStatusLabel(w: CallingWorkflow): string {
         /* A cell with no note would otherwise render as an empty stacked row. */
         .history .note-empty { display: none; }
       }
-      /* Landing on this page directly (deep link, notification) gives no
-         other cue whether it's a calling or a release - the status badge
-         alone doesn't disambiguate since both ladders share status words.
-         Matches the type-tag convention from callings-list/assignments. */
-      .type-tag {
-        display: inline-block;
-        margin-left: 0.4rem;
-        padding: 0.1rem 0.5rem;
-        border-radius: 999px;
-        font-size: 0.7rem;
-        font-weight: 700;
-        letter-spacing: 0.02em;
-        vertical-align: middle;
-      }
-      .type-tag-calling {
-        background: color-mix(in srgb, var(--primary) 16%, var(--surface));
-        color: var(--primary);
-      }
-      .type-tag-release {
-        background: color-mix(in srgb, var(--release) 18%, var(--surface));
-        color: var(--release);
-      }
     `,
   ],
 })
@@ -962,6 +990,9 @@ export class CallingDetailComponent {
   protected readonly notes = signal('');
   protected readonly pendingAssignee = signal('');
   protected readonly pendingSetApartBy = signal('');
+  /** Unsaved edit to the set-apart assignment picker - null until the
+   *  presidency touches it, so the picker shows the saved value. */
+  protected readonly pendingSetApartAssignee = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly confirmingApproval = signal(false);
   protected readonly confirmingRollback = signal(false);
@@ -983,7 +1014,12 @@ export class CallingDetailComponent {
   }
 
   canAdvance(from: string, to: string): boolean {
-    return canAdvanceStatus(this.authService.appUser(), from, to);
+    const user = this.authService.appUser();
+    const w = this.workflow();
+    // Setting apart is limited by the handbook's callSetApart list, not
+    // just by role - see maySetApart.
+    if (to === 'set_apart' && w && !maySetApart(user, w)) return false;
+    return canAdvanceStatus(user, from, to);
   }
 
   /**
@@ -1194,6 +1230,30 @@ export class CallingDetailComponent {
       const setApartBy = isHighCouncil(actor) ? actor.displayName : this.pendingSetApartBy().trim();
       await this.callingsService.logSetApart(w, actor, setApartBy);
       this.pendingSetApartBy.set('');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** Whether a saved assignment name is still in the eligible list - an
+   *  older name that isn't gets its own option so the select can show it. */
+  protected isEligibleName(name: string): boolean {
+    return this.eligibleExtenders().some((p) => p.name === name);
+  }
+
+  protected setApartAssignmentDirty(w: CallingWorkflow): boolean {
+    const pending = this.pendingSetApartAssignee();
+    return pending !== null && pending.trim() !== (w.setApartAssignedTo ?? '').trim();
+  }
+
+  async assignSetApart(w: CallingWorkflow): Promise<void> {
+    const actor = this.authService.appUser();
+    const pending = this.pendingSetApartAssignee();
+    if (!actor || pending === null) return;
+    this.busy.set(true);
+    try {
+      await this.callingsService.assignSetApart(w, actor, pending);
+      this.pendingSetApartAssignee.set(null);
     } finally {
       this.busy.set(false);
     }

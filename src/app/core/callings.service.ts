@@ -25,7 +25,7 @@ import { callingVisibleToHighCouncil } from './hc-visibility';
 import { HC_QUORUM_REQUIRED } from './quorum';
 import { isHighCouncil } from './roles';
 import { RosterSyncService } from './roster-sync.service';
-import { isFullySustained, requiredUnitsFor } from './sunday-visit';
+import { highCouncilMaySetApart, isFullySustained, requiredUnitsFor } from './sunday-visit';
 import { unitLabel } from './units';
 import type {
   AppUser,
@@ -125,6 +125,8 @@ export class CallingsService {
       ...input,
       status: initialStatus,
       hcVisible: callingVisibleToHighCouncil(input, initialStatus),
+      // Releases have no setting apart.
+      hcMaySetApart: input.workflowType === 'calling' && highCouncilMaySetApart(input.callingName),
       proposedDate: serverTimestamp(),
       // Initialize empty approvals array and snapshot the quorum threshold
       // so mid-vote constant changes don't move the goalposts for this
@@ -569,6 +571,33 @@ export class CallingsService {
       changedByName: actor.displayName,
       changedAt: serverTimestamp(),
       note: noteParts.join(' '),
+    });
+  }
+
+  /**
+   * Assign (or, with an empty name, unassign) who should set the person
+   * apart. Presidency only - firestore.rules gives the presidency an
+   * unrestricted update path and no high council path touches this
+   * field. Doesn't change status; just records the assignment and an
+   * audit-history note.
+   */
+  async assignSetApart(
+    workflow: Pick<CallingWorkflow, 'id' | 'status'>,
+    actor: AppUser,
+    assignee: string,
+  ): Promise<void> {
+    const name = assignee.trim();
+    await updateDoc(doc(db, COLLECTION, workflow.id), {
+      setApartAssignedTo: name ? name : deleteField(),
+      updatedBy: actor.firebaseUid,
+      updatedAt: serverTimestamp(),
+    });
+    await addDoc(collection(db, COLLECTION, workflow.id, 'history'), {
+      status: workflow.status,
+      changedBy: actor.firebaseUid,
+      changedByName: actor.displayName,
+      changedAt: serverTimestamp(),
+      note: name ? `Setting apart assigned to ${name}.` : 'Setting apart assignment cleared.',
     });
   }
 

@@ -42,7 +42,10 @@ There are two roles in this app:
   Sunday visit to a unit — sustaining, presenting releases for a vote of
   thanks, setting apart, or ordaining, in person; and, once a calling has begun Finalizing, logging
   that it was set apart even outside a Sunday visit, always under their
-  own name.
+  own name. Setting apart is limited to the callings the General Handbook
+  (30.8) lets a high councilor set apart — for others, such as a
+  bishop's counselor or an elders quorum president, only the stake
+  presidency can record it, and the calling's page says so.
 
 Your role is set by whoever administers the app for your stake — there's no
 way to change your own role or anyone else's from inside the app.
@@ -76,8 +79,13 @@ Shows a welcome banner with your name, and:
 
 - If you're a **high councilor** with something waiting on you, a
   call-to-action tile up top tells you how many proposals or priesthood
-  advancements need your response — tap it to go straight to Assignments.
+  advancements need your response, how many people the presidency has
+  assigned you to set apart, and how many people are ready to be set
+  apart with no one assigned yet — tap one to go straight to Assignments.
   If nothing's waiting, it says so plainly.
+- If you're the **presidency**, tiles show how many items are waiting for
+  announcement approval, how many people ready to be set apart have no
+  one assigned, and any setting apart assigned to you.
 - A list of links into the other sections.
 - If a workflow was recently recorded in LCR, a **"Roster sync required"**
   banner (presidency only) — a reminder that the app's local copy of the
@@ -247,7 +255,12 @@ can be undone from the detail page (or, for recording, from the LCR
 Recording page too).
 
 Setting apart is recorded from the calling's detail page, or from
-**Units**, on the Sunday you're actually with that person — see below. If
+**Units**, on the Sunday you're actually with that person — see below.
+The presidency can also **assign** who should set someone apart, from the
+**Set apart** card on the calling's page; the list offers only the people
+the handbook allows for that calling. The person assigned sees it under
+**Your assignments**. High councilors can only set apart for callings the
+handbook lets them — see [Roles](#roles). If
 the same visit is both sustaining someone and setting them apart, the app
 offers **Sustain & set apart** as one combined action — it no longer has
 to be the visit that finishes a stake-wide calling's sustaining. A
@@ -311,6 +324,12 @@ Callings/Advancements pages themselves.
   assigned under a slightly different name than the one you're signed in
   under, it may not show up here — the assignment itself is still fine and
   visible to everyone from the Callings list.)
+- **Set-aparts to perform** — people the presidency has assigned you to
+  set apart (matched by name, the same way as interviews).
+
+High councilors also see **Ready to be set apart** — people who've been
+sustained, aren't set apart yet, and have no one assigned, in callings a
+high councilor may set apart. Each shows the unit the person attends.
 
 If you're the presidency, you'll also see **Outstanding across the
 stake** — the whole picture, not just your own:
@@ -323,6 +342,8 @@ stake** — the whole picture, not just your own:
 - **Interview assignments** — every calling at the Interview Assigned step
   and release at the Release Assigned step, stake-wide, and who (if anyone)
   it's assigned to.
+- **Set-apart assignments** — everyone waiting to be set apart, stake-wide,
+  unassigned first, with who (if anyone) is assigned.
 
 ## Rolling back or deleting a workflow
 

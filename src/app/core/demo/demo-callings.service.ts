@@ -13,7 +13,7 @@ import { callingStatusBeforeAnnouncement } from '../announcement';
 import { callingVisibleToHighCouncil } from '../hc-visibility';
 import { HC_QUORUM_REQUIRED } from '../quorum';
 import { isHighCouncil } from '../roles';
-import { isFullySustained, requiredUnitsFor } from '../sunday-visit';
+import { highCouncilMaySetApart, isFullySustained, requiredUnitsFor } from '../sunday-visit';
 import { unitLabel } from '../units';
 import type {
   AppUser,
@@ -50,6 +50,7 @@ export class DemoCallingsService
       | 'undoMarkAllUnitsSustained'
       | 'sustainAndSetApart'
       | 'logSetApart'
+      | 'assignSetApart'
       | 'undoSetApart'
       | 'recordInLcr'
       | 'undoRecordInLcr'
@@ -102,6 +103,7 @@ export class DemoCallingsService
       ...input,
       id,
       status: 'proposed',
+      hcMaySetApart: input.workflowType === 'calling' && highCouncilMaySetApart(input.callingName),
       proposedDate: now,
       hcApprovalUids: [],
       hcConcernUids: [],
@@ -484,6 +486,29 @@ export class DemoCallingsService
       changedByName: actor.displayName,
       changedAt: now,
       note: noteParts.join(' '),
+    });
+  }
+
+  async assignSetApart(
+    workflow: Pick<CallingWorkflow, 'id' | 'status'>,
+    actor: AppUser,
+    assignee: string,
+  ): Promise<void> {
+    const now = Timestamp.now();
+    const name = assignee.trim();
+    this.patch(workflow.id, (w) => ({
+      ...w,
+      setApartAssignedTo: name || undefined,
+      updatedBy: actor.firebaseUid,
+      updatedAt: now,
+    }));
+    this.appendHistory(workflow.id, {
+      id: `${workflow.id}-h${Date.now()}`,
+      status: workflow.status,
+      changedBy: actor.firebaseUid,
+      changedByName: actor.displayName,
+      changedAt: now,
+      note: name ? `Setting apart assigned to ${name}.` : 'Setting apart assignment cleared.',
     });
   }
 

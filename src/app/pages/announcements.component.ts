@@ -260,28 +260,6 @@ function groupByUnit(items: { unit?: string; row: Row }[]): UnitGroup[] {
       }
       .undo-bar { border-left: 3px solid var(--accent); }
       .error { color: var(--danger-text); }
-      .type-tag {
-        display: inline-block;
-        margin-left: 0.4rem;
-        padding: 0.1rem 0.5rem;
-        border-radius: 999px;
-        font-size: 0.7rem;
-        font-weight: 700;
-        letter-spacing: 0.02em;
-        vertical-align: middle;
-      }
-      .type-tag-calling {
-        background: color-mix(in srgb, var(--primary) 16%, var(--surface));
-        color: var(--primary);
-      }
-      .type-tag-release {
-        background: color-mix(in srgb, var(--release) 18%, var(--surface));
-        color: var(--release);
-      }
-      .type-tag-advancement {
-        background: color-mix(in srgb, var(--advancement) 16%, var(--surface));
-        color: var(--advancement);
-      }
     `,
   ],
 })
