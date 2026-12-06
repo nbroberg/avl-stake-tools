@@ -104,8 +104,9 @@ export function setApartAssignee(workflow: Pick<CallingWorkflow, 'setApartAssign
  * Whether a high councilor is among those authorized to set apart for
  * this calling (Handbook 30.8 - see calling-authorities.ts's
  * `callSetApart`). Bishops, stake presidency counselors and the like are
- * set apart by the stake presidency only, so they're never offered to
- * the high council as an open opportunity.
+ * set apart by the stake presidency only. Evaluated once, when a
+ * workflow is created, and stored as CallingWorkflow.hcMaySetApart - the
+ * avl-stake-sync backfill reuses it for older workflows.
  */
 export function highCouncilMaySetApart(callingName: string): boolean {
   return authoritiesFor(callingName)?.callSetApart.includes('high_councilor') ?? false;
@@ -123,10 +124,12 @@ export function isSetApartAssignedTo(workflow: CallingWorkflow, user: Pick<AppUs
 
 /**
  * A setting apart nobody has been assigned yet that a high councilor is
- * authorized to perform - the high council's "opportunities" list.
+ * authorized to perform - the high council's "opportunities" list. Reads
+ * the stored `hcMaySetApart` rather than re-deriving it from the calling
+ * name, so the list matches exactly what firestore.rules will allow.
  */
 export function isOpenSetApartForHighCouncil(workflow: CallingWorkflow): boolean {
-  return needsSetApart(workflow) && !setApartAssignee(workflow) && highCouncilMaySetApart(workflow.callingName);
+  return needsSetApart(workflow) && !setApartAssignee(workflow) && workflow.hcMaySetApart === true;
 }
 
 /**

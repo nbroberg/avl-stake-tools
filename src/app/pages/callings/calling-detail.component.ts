@@ -19,6 +19,7 @@ import {
   canUndoUnitSustain,
   isHighCouncil,
   isPresidency,
+  maySetApart,
 } from '../../core/roles';
 import { callingNeedsHcApproval, namesFor, tally } from '../../core/hc-vote';
 import { formatAnnounceOn, hcSundayPhase, stakeToday } from '../../core/announcement';
@@ -441,6 +442,11 @@ function displayStatusLabel(w: CallingWorkflow): string {
                 <button class="btn btn-primary btn-responsive" [disabled]="busy()" (click)="logSetApart(w)">
                   Log set apart
                 </button>
+              } @else if (isHighCouncil(authService.appUser()) && !w.hcMaySetApart) {
+                <p class="text-sm muted" style="margin: 0">
+                  Not yet set apart. The handbook reserves setting apart for this calling to
+                  {{ actorList(authorities()?.callSetApart ?? []).toLowerCase() }}.
+                </p>
               } @else {
                 <p class="text-sm muted" style="margin: 0">Not yet set apart.</p>
               }
@@ -1008,7 +1014,12 @@ export class CallingDetailComponent {
   }
 
   canAdvance(from: string, to: string): boolean {
-    return canAdvanceStatus(this.authService.appUser(), from, to);
+    const user = this.authService.appUser();
+    const w = this.workflow();
+    // Setting apart is limited by the handbook's callSetApart list, not
+    // just by role - see maySetApart.
+    if (to === 'set_apart' && w && !maySetApart(user, w)) return false;
+    return canAdvanceStatus(user, from, to);
   }
 
   /**

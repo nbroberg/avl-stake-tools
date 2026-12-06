@@ -196,7 +196,7 @@ describe('sunday-visit', () => {
 
   describe('set-apart assignments', () => {
     const ready = (patch: Partial<CallingWorkflow> = {}) =>
-      workflow({ status: 'sustained', unit: 'a', ...patch });
+      workflow({ status: 'sustained', unit: 'a', hcMaySetApart: true, ...patch });
 
     it('lets a high councilor set apart a stake auxiliary counselor but not a bishop', () => {
       expect(highCouncilMaySetApart('Stake Relief Society Second Counselor')).toBe(true);
@@ -224,7 +224,11 @@ describe('sunday-visit', () => {
     });
 
     it('never offers a calling only the presidency may set apart', () => {
-      expect(isOpenSetApartForHighCouncil(ready({ callingName: 'Bishop' }))).toBe(false);
+      expect(isOpenSetApartForHighCouncil(ready({ callingName: 'Bishop', hcMaySetApart: false }))).toBe(false);
+    });
+
+    it('does not offer a workflow created before the flag existed', () => {
+      expect(isOpenSetApartForHighCouncil(ready({ hcMaySetApart: undefined }))).toBe(false);
     });
 
     it('does not offer a calling before sustaining has begun', () => {

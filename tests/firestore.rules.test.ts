@@ -194,6 +194,21 @@ describe('callingWorkflows - Finalizing stage', () => {
         workflowType: 'calling',
         status: 'sustained',
         sustainedInUnits: ['900101'],
+        hcMaySetApart: true,
+      });
+      // Same stage, but a calling the handbook reserves to the stake
+      // presidency (e.g. a bishop's counselor).
+      await setDoc(doc(ctx.firestore(), 'callingWorkflows', 'wf-presidency-only'), {
+        workflowType: 'calling',
+        status: 'sustained',
+        sustainedInUnits: ['900101'],
+        hcMaySetApart: false,
+      });
+      // Created before the flag existed.
+      await setDoc(doc(ctx.firestore(), 'callingWorkflows', 'wf-legacy'), {
+        workflowType: 'calling',
+        status: 'sustained',
+        sustainedInUnits: ['900101'],
       });
     });
   });
@@ -262,6 +277,71 @@ describe('callingWorkflows - Finalizing stage', () => {
     );
   });
 
+  it('does not let a high councilor set apart for a calling reserved to the presidency', async () => {
+    const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, 'callingWorkflows', 'wf-presidency-only'), {
+        status: 'set_apart',
+        setApartDate: new Date(),
+        setApartBy: 'Councilor',
+        updatedAt: new Date(),
+        updatedBy: COUNCILOR_UID,
+      }),
+    );
+  });
+
+  it('does not let a high councilor set apart on a workflow with no hcMaySetApart flag yet', async () => {
+    const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, 'callingWorkflows', 'wf-legacy'), {
+        status: 'set_apart',
+        setApartDate: new Date(),
+        setApartBy: 'Councilor',
+        updatedAt: new Date(),
+        updatedBy: COUNCILOR_UID,
+      }),
+    );
+  });
+
+  it('does not let a high councilor grant themselves the flag', async () => {
+    const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, 'callingWorkflows', 'wf-presidency-only'), {
+        status: 'set_apart',
+        setApartDate: new Date(),
+        setApartBy: 'Councilor',
+        hcMaySetApart: true,
+        updatedAt: new Date(),
+        updatedBy: COUNCILOR_UID,
+      }),
+    );
+  });
+
+  it('still lets a high councilor mark a unit sustained on a presidency-only calling', async () => {
+    const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
+    await assertSucceeds(
+      updateDoc(doc(db, 'callingWorkflows', 'wf-presidency-only'), {
+        status: 'sustained',
+        sustainedInUnits: ['900101', '900102'],
+        updatedAt: new Date(),
+        updatedBy: COUNCILOR_UID,
+      }),
+    );
+  });
+
+  it('lets the presidency set apart for a presidency-only calling', async () => {
+    const db = testEnv.authenticatedContext(PRESIDENT_UID).firestore();
+    await assertSucceeds(
+      updateDoc(doc(db, 'callingWorkflows', 'wf-presidency-only'), {
+        status: 'set_apart',
+        setApartDate: new Date(),
+        setApartBy: 'President',
+        updatedAt: new Date(),
+        updatedBy: PRESIDENT_UID,
+      }),
+    );
+  });
+
   it('lets a high councilor log an early set-apart while status stays sustained (not fully sustained yet)', async () => {
     const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
     await assertSucceeds(
@@ -320,6 +400,7 @@ describe('callingWorkflows - undoing an early set-apart', () => {
         sustainedInUnits: ['900101'],
         setApartDate: new Date(),
         setApartBy: 'Councilor',
+        hcMaySetApart: true,
       });
     });
   });
@@ -357,6 +438,7 @@ describe('callingWorkflows - undoing an early set-apart', () => {
         sustainedInUnits: ['900101'],
         setApartDate: new Date(),
         setApartBy: 'Councilor',
+        hcMaySetApart: true,
       });
     });
     const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
@@ -391,6 +473,7 @@ describe('announcement approval', () => {
         status: 'announcement_approved',
         announceOn: '2026-12-06',
         hcVisible: true,
+        hcMaySetApart: true,
       });
       await setDoc(doc(db, 'callingWorkflows', 'wf-release-approved'), {
         workflowType: 'release',

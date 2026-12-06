@@ -25,7 +25,7 @@ import { callingVisibleToHighCouncil } from './hc-visibility';
 import { HC_QUORUM_REQUIRED } from './quorum';
 import { isHighCouncil } from './roles';
 import { RosterSyncService } from './roster-sync.service';
-import { isFullySustained, requiredUnitsFor } from './sunday-visit';
+import { highCouncilMaySetApart, isFullySustained, requiredUnitsFor } from './sunday-visit';
 import { unitLabel } from './units';
 import type {
   AppUser,
@@ -125,6 +125,8 @@ export class CallingsService {
       ...input,
       status: initialStatus,
       hcVisible: callingVisibleToHighCouncil(input, initialStatus),
+      // Releases have no setting apart.
+      hcMaySetApart: input.workflowType === 'calling' && highCouncilMaySetApart(input.callingName),
       proposedDate: serverTimestamp(),
       // Initialize empty approvals array and snapshot the quorum threshold
       // so mid-vote constant changes don't move the goalposts for this

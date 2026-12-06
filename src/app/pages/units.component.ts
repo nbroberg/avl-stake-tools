@@ -5,7 +5,7 @@ import { AuthService } from '../core/auth.service';
 import { CallingsService } from '../core/callings.service';
 import { PeopleService } from '../core/people.service';
 import { PriesthoodAdvancementsService } from '../core/priesthood-advancements.service';
-import { canAdvanceStatus, canLogSetApart, isHighCouncil } from '../core/roles';
+import { canAdvanceStatus, canLogSetApart, isHighCouncil, maySetApart } from '../core/roles';
 import {
   advancementNeedsSustaining,
   canCombineSustainAndSetApart,
@@ -343,6 +343,8 @@ import {
                 <button class="btn btn-primary" [disabled]="busy()" (click)="setApart(row.workflow)">
                   Set apart
                 </button>
+              } @else if (isHighCouncil(authService.appUser()) && !row.workflow.hcMaySetApart) {
+                <span class="text-sm muted">Set apart by the stake presidency.</span>
               } @else {
                 <span class="text-sm muted">Only the presidency or high council can record this.</span>
               }
@@ -488,7 +490,9 @@ export class UnitsComponent {
         return {
           workflow: w,
           sustainedCount: w.sustainedInUnits?.length ?? 0,
-          canCombine: canCombineSustainAndSetApart(w, this.personFor(w), unit),
+          // Only offer the combined action to someone the handbook lets
+          // set this calling apart - otherwise it's "Mark sustained here".
+          canCombine: canCombineSustainAndSetApart(w, this.personFor(w), unit) && maySetApart(actor, w),
           canAct: !preview && canAdvanceStatus(actor, w.status, 'sustained'),
           preview,
           sundayNote: this.sundayNote(w),

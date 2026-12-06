@@ -13,7 +13,7 @@ import { callingStatusBeforeAnnouncement } from '../announcement';
 import { callingVisibleToHighCouncil } from '../hc-visibility';
 import { HC_QUORUM_REQUIRED } from '../quorum';
 import { isHighCouncil } from '../roles';
-import { isFullySustained, requiredUnitsFor } from '../sunday-visit';
+import { highCouncilMaySetApart, isFullySustained, requiredUnitsFor } from '../sunday-visit';
 import { unitLabel } from '../units';
 import type {
   AppUser,
@@ -103,6 +103,7 @@ export class DemoCallingsService
       ...input,
       id,
       status: 'proposed',
+      hcMaySetApart: input.workflowType === 'calling' && highCouncilMaySetApart(input.callingName),
       proposedDate: now,
       hcApprovalUids: [],
       hcConcernUids: [],

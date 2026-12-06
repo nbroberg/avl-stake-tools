@@ -294,6 +294,18 @@ export interface CallingWorkflow {
    */
   setApartAssignedTo?: string;
   /**
+   * Whether a high councilor may set this person apart - true only when
+   * Handbook 30.8 lists high councilors among those who call and set
+   * apart for this calling (calling-authorities.ts's `callSetApart`).
+   * Worked out once from `callingName` when the workflow is created (the
+   * name never changes afterwards) and stored, like `hcVisible`, because
+   * firestore.rules can't read the handbook table but can read a field:
+   * every high council set-apart write requires it to be true. Absent on
+   * workflows created before it existed - read as false until the
+   * avl-stake-sync backfill (migration 003) sets it.
+   */
+  hcMaySetApart?: boolean;
+  /**
    * UIDs of High Council members who have voted to approve this workflow
    * while it sits at `presidency_approved`. Populated via arrayUnion by
    * each HC member individually; presidency and HC both use size vs

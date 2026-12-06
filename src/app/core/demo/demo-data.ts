@@ -1,7 +1,7 @@
 import { Timestamp } from 'firebase/firestore';
 import { HC_QUORUM_REQUIRED } from '../quorum';
 import { addDays, stakeClock } from '../announcement';
-import { isFullySustained } from '../sunday-visit';
+import { highCouncilMaySetApart, isFullySustained } from '../sunday-visit';
 import type {
   AdvancementHistoryEntry,
   AppUser,
@@ -491,6 +491,7 @@ export function demoWorkflows(): CallingWorkflow[] {
       proposedDate: daysAgo(s.ageDays),
       assignedTo: s.assignedTo,
       setApartAssignedTo: s.setApartAssignedTo,
+      hcMaySetApart: s.workflowType === 'calling' && highCouncilMaySetApart(s.callingName),
       sustainedInUnits: s.sustainedInUnits,
       sustainedByPresidencyUnits: s.sustainedByPresidencyUnits,
       sustainedDate: isFullySustained({ unit: s.unit, sustainedInUnits: s.sustainedInUnits })

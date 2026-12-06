@@ -301,6 +301,19 @@ service cloud.firestore {
     }
 
     /**
+     * Whether Handbook 30.8 lets a high councilor set this calling apart
+     * at all - the `hcMaySetApart` flag the app stores when the workflow
+     * is created (see CallingWorkflow.hcMaySetApart; rules can't read the
+     * handbook table itself). No high council write path lists the field,
+     * so a councilor can't grant it to themselves. A workflow created
+     * before the flag existed reads as false until avl-stake-sync's
+     * migration 003 backfills it.
+     */
+    function highCouncilMaySetApart() {
+      return resource.data.get('hcMaySetApart', false) == true;
+    }
+
+    /**
      * A high councilor completing the sustaining during a unit visit -
      * either the ordinary "sustained here" case, or the same visit also
      * setting the person apart because the councilor is physically
@@ -315,6 +328,7 @@ service cloud.firestore {
      */
     function isHighCouncilSustain() {
       return isHighCouncil()
+        && highCouncilMaySetApart()
         && (resource.data.status == 'announcement_approved'
             || resource.data.status == 'sustained')
         && (request.resource.data.status == 'sustained'
@@ -339,6 +353,7 @@ service cloud.firestore {
      */
     function isHighCouncilSetApart() {
       return isHighCouncil()
+        && highCouncilMaySetApart()
         && (resource.data.status == 'sustained' || resource.data.status == 'recorded_in_lcr')
         && (request.resource.data.status == 'set_apart'
             || request.resource.data.status == 'complete')
@@ -364,6 +379,7 @@ service cloud.firestore {
      */
     function isHighCouncilUndoSetApart() {
       return isHighCouncil()
+        && highCouncilMaySetApart()
         && (resource.data.status == 'sustained' || resource.data.status == 'recorded_in_lcr')
         && request.resource.data.status == resource.data.status
         && !('setApartDate' in request.resource.data)
