@@ -32,14 +32,13 @@
 # those steps continue-on-error and the assemble step simply omits /demo/
 # if the build produced nothing.
 #
-# Firestore rules are NOT deployed by this workflow - that stays a
-# deliberate manual step via `firebase deploy --only firestore:rules`,
-# so a rules change requires a reviewed local command rather than
-# shipping automatically alongside a frontend change. This workflow does
+# Firestore rules are NOT deployed by this workflow - that's
+# deploy-rules.yml, which holds the only Google credentials and runs
+# behind its own `firestore-rules` environment (see
+# docs/firestore-rules-deploy.md). This workflow needs none. It does
 # still run tests/firestore.rules.test.ts against the emulator on every
 # push, so a rule that accidentally widens who can read PII (people,
-# callingWorkflows, priesthoodAdvancements, users) fails CI immediately,
-# whether or not that change happens to get deployed in the same PR.
+# callingWorkflows, priesthoodAdvancements, users) fails CI immediately.
 
 name: Deploy to GitHub Pages
 

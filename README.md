@@ -368,13 +368,15 @@ firebase deploy --only firestore:rules,firestore:indexes
 > and quietly destroy the RBAC / quorum / lifecycle rules if you
 > accept the defaults.
 
-Re-run the `deploy` command any time `firestore.rules` or
-`firestore.indexes.json` change. This is the one manual step outside
-of the GitHub Actions pipeline — the workflow builds and deploys the
-frontend but does not deploy Firestore rules, specifically so a rules
-change requires a deliberate, reviewed step from an authorized
-machine rather than shipping automatically alongside a frontend
-change.
+After that first deploy, changes to `firestore.rules` deploy from
+GitHub Actions (`.github/workflows/deploy-rules.yml`) once they reach
+`main` - after the emulator rules tests pass, and after your approval
+if the `firestore-rules` environment requires one. It signs in without
+a stored key and can only change rules; see
+[docs/firestore-rules-deploy.md](docs/firestore-rules-deploy.md) for
+the one-time setup. Until that setup is done, or for
+`firestore.indexes.json` (which the workflow doesn't deploy), re-run the
+command above by hand.
 
 ### 3. Create the presidency and high council user records
 
