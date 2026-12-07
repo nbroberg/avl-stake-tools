@@ -442,7 +442,7 @@ function displayStatusLabel(w: CallingWorkflow): string {
                 <button class="btn btn-primary btn-responsive" [disabled]="busy()" (click)="logSetApart(w)">
                   Log set apart
                 </button>
-              } @else if (isHighCouncil(authService.appUser()) && !w.hcMaySetApart) {
+              } @else if (isHighCouncil(authService.appUser()) && !maySetApart(authService.appUser(), w)) {
                 <p class="text-sm muted" style="margin: 0">
                   Not yet set apart. The handbook reserves setting apart for this calling to
                   {{ actorList(authorities()?.callSetApart ?? []).toLowerCase() }}.
@@ -746,6 +746,7 @@ export class CallingDetailComponent {
   protected readonly canApproveAnnouncements = canApproveAnnouncements;
   protected readonly formatAnnounceOn = (iso: string) => formatAnnounceOn(iso);
   protected readonly isHighCouncil = isHighCouncil;
+  protected readonly maySetApart = maySetApart;
   protected readonly isPresidency = isPresidency;
   protected readonly workflowScopeLabel = workflowScopeLabel;
   protected readonly unitLabel = unitLabel;

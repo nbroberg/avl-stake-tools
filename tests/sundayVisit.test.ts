@@ -227,8 +227,9 @@ describe('sunday-visit', () => {
       expect(isOpenSetApartForHighCouncil(ready({ callingName: 'Bishop', hcMaySetApart: false }))).toBe(false);
     });
 
-    it('does not offer a workflow created before the flag existed', () => {
-      expect(isOpenSetApartForHighCouncil(ready({ hcMaySetApart: undefined }))).toBe(false);
+    it('works out a workflow created before the flag existed from its calling name', () => {
+      expect(isOpenSetApartForHighCouncil(ready({ hcMaySetApart: undefined }))).toBe(true);
+      expect(isOpenSetApartForHighCouncil(ready({ hcMaySetApart: undefined, callingName: 'Bishop' }))).toBe(false);
     });
 
     it('does not offer a calling before sustaining has begun', () => {

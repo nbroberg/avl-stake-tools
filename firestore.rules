@@ -305,12 +305,16 @@ service cloud.firestore {
      * at all - the `hcMaySetApart` flag the app stores when the workflow
      * is created (see CallingWorkflow.hcMaySetApart; rules can't read the
      * handbook table itself). No high council write path lists the field,
-     * so a councilor can't grant it to themselves. A workflow created
-     * before the flag existed reads as false until avl-stake-sync's
-     * migration 003 backfills it.
+     * so a councilor can't grant it to themselves.
+     *
+     * A workflow created before the flag existed has no field at all, and
+     * is allowed here: there's deliberately no backfill, so for those the
+     * app alone applies the handbook rule (from the calling name - see
+     * sunday-visit.ts's hcMaySetApartFor). That gap closes by itself as
+     * older workflows complete; every new one carries the flag.
      */
     function highCouncilMaySetApart() {
-      return resource.data.get('hcMaySetApart', false) == true;
+      return resource.data.get('hcMaySetApart', true) == true;
     }
 
     /**

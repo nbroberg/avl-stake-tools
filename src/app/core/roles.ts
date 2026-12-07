@@ -1,4 +1,5 @@
 import type { AppUser, CallingWorkflow, Role } from '../models/types';
+import { hcMaySetApartFor } from './sunday-visit';
 
 /**
  * UX-only role helpers. Firestore Security Rules (see firestore.rules) are
@@ -106,12 +107,12 @@ export function canMarkAllUnitsSustained(user: AppUser | null): boolean {
  */
 export function canLogSetApart(
   user: AppUser | null,
-  workflow: Pick<CallingWorkflow, 'status' | 'hcMaySetApart'>,
+  workflow: Pick<CallingWorkflow, 'status' | 'workflowType' | 'callingName' | 'hcMaySetApart'>,
 ): boolean {
   if (isPresidency(user)) return true;
   return (
     isHighCouncil(user) &&
-    workflow.hcMaySetApart === true &&
+    hcMaySetApartFor(workflow) &&
     (workflow.status === 'sustained' || workflow.status === 'recorded_in_lcr')
   );
 }
@@ -122,9 +123,12 @@ export function canLogSetApart(
  * 30.8 lets them set apart (see CallingWorkflow.hcMaySetApart).
  * firestore.rules enforces the same thing on every set-apart write.
  */
-export function maySetApart(user: AppUser | null, workflow: Pick<CallingWorkflow, 'hcMaySetApart'>): boolean {
+export function maySetApart(
+  user: AppUser | null,
+  workflow: Pick<CallingWorkflow, 'workflowType' | 'callingName' | 'hcMaySetApart'>,
+): boolean {
   if (isPresidency(user)) return true;
-  return isHighCouncil(user) && workflow.hcMaySetApart === true;
+  return isHighCouncil(user) && hcMaySetApartFor(workflow);
 }
 
 /** Alias for canLogSetApart - undoing a set-apart log uses the same eligibility. */
