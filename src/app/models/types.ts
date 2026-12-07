@@ -301,8 +301,9 @@ export interface CallingWorkflow {
    * name never changes afterwards) and stored, like `hcVisible`, because
    * firestore.rules can't read the handbook table but can read a field:
    * every high council set-apart write requires it to be true. Absent on
-   * workflows created before it existed - read as false until the
-   * avl-stake-sync backfill (migration 003) sets it.
+   * workflows created before it existed: the app then works it out from
+   * `callingName` instead (see sunday-visit.ts's hcMaySetApartFor), and
+   * the rules allow it - there's no backfill.
    */
   hcMaySetApart?: boolean;
   /**

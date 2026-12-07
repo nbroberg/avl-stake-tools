@@ -343,7 +343,7 @@ import {
                 <button class="btn btn-primary" [disabled]="busy()" (click)="setApart(row.workflow)">
                   Set apart
                 </button>
-              } @else if (isHighCouncil(authService.appUser()) && !row.workflow.hcMaySetApart) {
+              } @else if (isHighCouncil(authService.appUser()) && !maySetApart(authService.appUser(), row.workflow)) {
                 <span class="text-sm muted">Set apart by the stake presidency.</span>
               } @else {
                 <span class="text-sm muted">Only the presidency or high council can record this.</span>
@@ -434,6 +434,7 @@ export class UnitsComponent {
 
   protected readonly advancementTypeLabels = ADVANCEMENT_TYPE_LABELS;
   protected readonly isHighCouncil = isHighCouncil;
+  protected readonly maySetApart = maySetApart;
   protected readonly stakeUnitsList = stakeUnits();
   // Pre-selected from the dashboard's per-unit outstanding summary
   // (?unit=<number>) so a tap there lands here already filtered.

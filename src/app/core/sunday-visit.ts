@@ -105,11 +105,24 @@ export function setApartAssignee(workflow: Pick<CallingWorkflow, 'setApartAssign
  * this calling (Handbook 30.8 - see calling-authorities.ts's
  * `callSetApart`). Bishops, stake presidency counselors and the like are
  * set apart by the stake presidency only. Evaluated once, when a
- * workflow is created, and stored as CallingWorkflow.hcMaySetApart - the
- * avl-stake-sync backfill reuses it for older workflows.
+ * workflow is created, and stored as CallingWorkflow.hcMaySetApart.
  */
 export function highCouncilMaySetApart(callingName: string): boolean {
   return authoritiesFor(callingName)?.callSetApart.includes('high_councilor') ?? false;
+}
+
+/**
+ * Whether a high councilor may set apart for this workflow: the stored
+ * `hcMaySetApart` flag when it has one, or - for a workflow created
+ * before the flag existed - the same handbook rule worked out from its
+ * calling name. Releases have no setting apart. Every high council
+ * set-apart check in the app goes through this.
+ */
+export function hcMaySetApartFor(
+  workflow: Pick<CallingWorkflow, 'workflowType' | 'callingName' | 'hcMaySetApart'>,
+): boolean {
+  if (workflow.workflowType === 'release') return false;
+  return workflow.hcMaySetApart ?? highCouncilMaySetApart(workflow.callingName);
 }
 
 /**
@@ -124,12 +137,10 @@ export function isSetApartAssignedTo(workflow: CallingWorkflow, user: Pick<AppUs
 
 /**
  * A setting apart nobody has been assigned yet that a high councilor is
- * authorized to perform - the high council's "opportunities" list. Reads
- * the stored `hcMaySetApart` rather than re-deriving it from the calling
- * name, so the list matches exactly what firestore.rules will allow.
+ * authorized to perform - the high council's "opportunities" list.
  */
 export function isOpenSetApartForHighCouncil(workflow: CallingWorkflow): boolean {
-  return needsSetApart(workflow) && !setApartAssignee(workflow) && workflow.hcMaySetApart === true;
+  return needsSetApart(workflow) && !setApartAssignee(workflow) && hcMaySetApartFor(workflow);
 }
 
 /**

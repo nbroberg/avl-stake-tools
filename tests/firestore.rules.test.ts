@@ -290,9 +290,9 @@ describe('callingWorkflows - Finalizing stage', () => {
     );
   });
 
-  it('does not let a high councilor set apart on a workflow with no hcMaySetApart flag yet', async () => {
+  it('allows a high councilor on a workflow created before the flag existed (the app applies the rule)', async () => {
     const db = testEnv.authenticatedContext(COUNCILOR_UID).firestore();
-    await assertFails(
+    await assertSucceeds(
       updateDoc(doc(db, 'callingWorkflows', 'wf-legacy'), {
         status: 'set_apart',
         setApartDate: new Date(),
