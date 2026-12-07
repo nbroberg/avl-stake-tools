@@ -66,8 +66,10 @@ the names.
 
 ## 4. Deployed Firestore rules vs. the repo
 
-Rules are deployed by hand (`firebase deploy --only firestore:rules`), never
-by CI, so the live rules can drift from `firestore.rules`.
+Rules deploy from GitHub Actions (`deploy-rules.yml`) once a change reaches
+`main`, or by hand (`firebase deploy --only firestore:rules`). A deploy that
+failed, is waiting for approval, or was skipped can still leave the live
+rules out of step with `firestore.rules`.
 
 - [ ] `firebase --version` works and `firebase login:list` shows a signed-in
       account. Report the account email.

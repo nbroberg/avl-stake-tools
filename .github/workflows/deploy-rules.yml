@@ -1,0 +1,100 @@
+# Deploys firestore.rules to the production Firebase project.
+#
+# Separate from deploy.yml on purpose: the Pages deploy needs no Google
+# credentials at all, and keeping this job on its own means a frontend
+# change can never pick up the ability to change who may read member
+# data.
+#
+# How it signs in: no key is stored anywhere. google-github-actions/auth
+# trades GitHub's short-lived OIDC token for short-lived Google
+# credentials through Workload Identity Federation. Google only accepts
+# the token when it comes from THIS repository (pinned by numeric id, so a
+# renamed or re-created repo of the same name can't use it) running in
+# the `firestore-rules` deployment environment - see
+# docs/firestore-rules-deploy.md for the one-time setup. The service
+# account it acts as holds only Firebase Rules Admin: it can replace the
+# rules, but can't read or write any Firestore document.
+#
+# Safeguards, in order:
+#   1. Only runs for a push to main that touches firestore.rules, or a
+#      manual run from the Actions tab (which the environment also
+#      limits to main).
+#   2. The emulator rules tests must pass first (tests/firestore.rules.test.ts).
+#   3. The `firestore-rules` environment can require an approval before
+#      the deploy step starts - that's set in GitHub, not here.
+
+name: Deploy Firestore rules
+
+on:
+  push:
+    branches: [main]
+    paths: [firestore.rules]
+  workflow_dispatch:
+
+# Never run two rules deploys at once, and never cancel one mid-flight -
+# a cancelled run could leave the rules half-released.
+concurrency:
+  group: firestore-rules
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Set up Java (for the Firestore emulator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '21'
+
+      - name: Test Firestore rules
+        run: npm run test:rules
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: firestore-rules
+    permissions:
+      contents: read
+      # Lets the job request GitHub's OIDC token - the only credential
+      # Google accepts from here.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      # firebase-tools is pinned in package.json/package-lock.json, so the
+      # deploy uses the same CLI the emulator tests did.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_RULES_DEPLOYER_SA }}
+
+      - name: Deploy rules
+        run: >-
+          npx firebase deploy
+          --only firestore:rules
+          --project "${{ vars.FIREBASE_PROJECT_ID }}"
+          --non-interactive
